@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Imperivm Bitcoin — Análises Técnicas</title>
+    <meta
+      name="description"
+      content="Análises técnicas do Imperivm Bitcoin: on-chain, ciclos, liquidez, macro e estrutura de mercado."
+    />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="/assets/img/favicon/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicon/apple-touch-icon.png" />
+
+    <!-- Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+
+  <body data-page="analises">
+    <header>
+      <nav class="site-nav">
+        <div class="nav-left">
+          <img
+            src="/assets/img/logo.png"
+            alt="Logo Imperivm Bitcoin"
+            class="logo"
+            loading="lazy"
+            width="44"
+            height="44"
+          />
+          <h1>Imperivm Bitcoin</h1>
+        </div>
+
+        <button class="nav-toggle" aria-controls="nav-menu" aria-expanded="false" type="button">
+          <span class="sr-only">Abrir menu</span>
+          &#9776;
+        </button>
+
+        <ul class="nav-menu" id="nav-menu">
+          <li><a href="index.html">Início</a></li>
+          <li><a href="noticias.html">Notícias</a></li>
+          <li><a href="debates.html">Debates</a></li>
+          <li><a href="analises.html" class="active" aria-current="page">Análises Técnicas</a></li>
+          <li><a href="mercado.html">Mercado</a></li>
+          <li><a href="comunidade.html">Comunidade</a></li>
+          <li><a href="exclusivo.html">Conteúdo Exclusivo</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main class="section">
+      <header class="section-head">
+        <p class="section-eyebrow">Arquivo vivo</p>
+        <h2 class="section-title">Análises Técnicas</h2>
+        <p class="section-subtitle">
+          Estrutura, liquidez, ciclos e sinais — sem anestesia.
+        </p>
+      </header>
+
+      <div class="section-tools" role="region" aria-label="Ferramentas de navegação">
+        <div class="tool-search">
+          <input type="search" placeholder="Buscar análise..." aria-label="Buscar análise" data-search />
+        </div>
+
+        <div class="tool-filters">
+          <button class="chip is-active" type="button" data-tag="Todas">Todas</button>
+          <button class="chip" type="button" data-tag="Onchain">Onchain</button>
+          <button class="chip" type="button" data-tag="Estrutura">Estrutura</button>
+          <button class="chip" type="button" data-tag="Ciclos">Ciclos</button>
+          <button class="chip" type="button" data-tag="Liquidez">Liquidez</button>
+          <button class="chip" type="button" data-tag="Derivativos">Derivativos</button>
+          <button class="chip" type="button" data-tag="Macro">Macro</button>
+          <button class="chip" type="button" data-tag="Risco">Risco</button>
+        </div>
+
+        <div class="tool-sort">
+          <label class="sr-only" for="sort">Ordenar</label>
+          <select id="sort" data-sort>
+            <option value="new">Mais recentes</option>
+            <option value="old">Mais antigas</option>
+            <option value="popular">Mais lidas (7d)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Destaque + Últimas (render via JSON) -->
+      <section class="news-layout reveal" aria-label="Destaques e últimas">
+        <div class="news-featured" data-featured>
+          <span class="badge" style="position: absolute; top: 16px; left: 16px">DESTAQUE</span>
+          <a class="featured-link" data-featured-link href="#" aria-label="Abrir análise em destaque">
+            <div class="featured-media">
+              <img data-featured-img src="/assets/img/hero-imperivm.png" alt="" loading="lazy" />
+            </div>
+            <div class="featured-body">
+              <p class="featured-kicker" data-featured-kicker>Análise • Arquivo Vivo</p>
+              <h3 class="featured-title" data-featured-title>Carregando...</h3>
+              <p class="featured-excerpt" data-featured-excerpt></p>
+              <p class="featured-meta" data-featured-meta></p>
+            </div>
+          </a>
+        </div>
+
+        <aside class="news-latest" aria-label="Últimas" data-latest>
+          <h3 class="latest-title">Últimas</h3>
+          <p class="latest-sub">Arquivo vivo em movimento.</p>
+          <ul class="latest-list" data-latest-list></ul>
+        </aside>
+      </section>
+
+      <!-- Grid de cards (render via JSON) -->
+      <section class="cards-grid reveal" aria-label="Mais análises" data-cards-grid></section>
+
+      <nav class="pagination reveal" aria-label="Paginação" data-pagination></nav>
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; 2025 Imperivm Bitcoin. Todos os direitos reservados.</p>
+      <nav aria-label="Links do rodapé">
+        <a href="privacidade.html">Privacidade</a>
+        <a href="contato.html">Contato</a>
+      </nav>
+    </footer>
+
+    <script src="/assets/js/script.js" defer></script>
+  </body>
+</html>

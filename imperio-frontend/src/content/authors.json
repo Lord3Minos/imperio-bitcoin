@@ -1,0 +1,30 @@
+{
+  "authors": [
+    {
+      "id": "arthur",
+      "slug": "arthur",
+      "name": "Arthur Sandes",
+      "role": "Editor e Analista",
+      "bio": "Bitcoin, macro e soberania monetária — sem anestesia.",
+      "avatar": "/assets/img/authors/arthur.jpg",
+      "links": {
+        "x": "https://x.com/@Annimo29000229",
+        "telegram": "https://t.me/SEU_CANAL",
+        "site": "https://SEU_SITE"
+      }
+    },
+    {
+      "id": "imperivm",
+      "slug": "imperivm",
+      "name": "Imperivm Bitcoin",
+      "role": "Portal Oficial",
+      "bio": "Novidades, regulamentos, e atualizações nas diretrizes do Imperivm Bitcoin",
+      "avatar": "/assets/img/authors/imperivm.jpg",
+      "links": {
+        "x": "https://x.com/@Annimo29000229",
+        "telegram": "https://t.me/SEU_CANAL",
+        "site": "https://SEU_SITE"
+      }
+    }
+  ]
+}

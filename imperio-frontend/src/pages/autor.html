@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Autor — Imperivm Bitcoin</title>
+    <meta name="description" content="Perfil do autor e publicações no Imperivm Bitcoin." />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="/assets/img/favicon/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicon/apple-touch-icon.png" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Libre+Baskerville:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="/assets/css/style.css" />
+  </head>
+
+  <body data-page="autor">
+    <header>
+      <nav class="site-nav" aria-label="Navegação principal">
+        <div class="nav-left">
+          <img src="/assets/img/logo.png" alt="Logo Imperivm Bitcoin" class="logo" loading="lazy" width="44" height="44" />
+          <h1>Imperivm Bitcoin</h1>
+        </div>
+
+        <button class="nav-toggle" aria-controls="nav-menu" aria-expanded="false" type="button">
+          <span class="sr-only">Abrir menu</span>
+          &#9776;
+        </button>
+
+        <ul class="nav-menu" id="nav-menu">
+          <li><a href="/index.html">Início</a></li>
+          <li><a href="/noticias.html">Notícias</a></li>
+          <li><a href="/debates.html">Debates</a></li>
+          <li><a href="/analises.html">Análises Técnicas</a></li>
+          <li><a href="/mercado.html">Mercado</a></li>
+          <li><a href="/comunidade.html">Comunidade</a></li>
+          <li><a href="/exclusivo.html">Conteúdo Exclusivo</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main class="section author-shell">
+      <header class="author-head reveal">
+        <div class="author-card">
+          <div class="author-avatar">
+            <img data-author-avatar src="/assets/img/logo.png" alt="Foto do autor" loading="lazy" />
+          </div>
+          <div class="author-meta">
+            <p class="author-kicker">AUTOR</p>
+            <h1 class="author-name" data-author-name>Carregando…</h1>
+            <p class="author-role" data-author-role></p>
+            <p class="author-bio" data-author-bio></p>
+
+            <div class="author-links" aria-label="Links do autor">
+            <a data-author-x class="chip" href="#" target="_blank" rel="noopener noreferrer">X</a>
+            <a data-author-tg class="chip" href="#" target="_blank" rel="noopener noreferrer">Telegram</a>
+            <a data-author-site class="chip" href="#" target="_blank" rel="noopener noreferrer">Site</a>
+          </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="reveal" style="margin-top: 22px;">
+        <header class="section-head" style="margin-bottom: 16px;">
+          <p class="section-eyebrow">Arquivo vivo</p>
+          <h2 class="section-title">Publicações</h2>
+          <p class="section-subtitle" data-author-count></p>
+        </header>
+
+        <section class="cards-grid" aria-label="Posts do autor" data-author-posts></section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; 2025 Imperivm Bitcoin. Todos os direitos reservados.</p>
+      <nav aria-label="Links do rodapé">
+        <a href="/privacidade.html">Privacidade</a>
+        <a href="/contato.html">Contato</a>
+      </nav>
+    </footer>
+
+    <script src="/assets/js/script.js" defer></script>
+  </body>
+</html>

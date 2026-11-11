@@ -1,0 +1,77 @@
+{
+  "posts": [
+    {
+      "id": "p001",
+      "slug": "btc-rompe-resistencia-e-mercado-reage",
+      "title": "BTC rompe resistência e mercado reage",
+      "excerpt": "Movimento técnico acelera, liquidez responde e o mercado precifica o próximo nível.",
+      "category": "noticias",
+      "type": "article",
+      "tags": ["Macro", "Mercado"],
+      "coverImage": "/assets/img/hero-imperivm.png",
+      "publishedAt": "2026-02-07T13:10:00-03:00",
+      "readingMinutes": 3,
+      "views7d": 923,
+      "authorId": "imperivm"
+    },
+    {
+      "id": "p002",
+      "slug": "imperio-bitcoin-em-desenvolvimento",
+      "title": "O IMPÉRIO BITCOIN ESTÁ EM DESENVOLVIMENTO",
+      "excerpt": "Estamos construindo o portal — notícias, análises e debates com personalidade, compromisso com a verdade e uma experiência própria.",
+      "category": "noticias",
+      "type": "article",
+      "tags": ["Anúncio"],
+      "coverImage": "/assets/img/hero-imperivm.png",
+      "publishedAt": "2026-02-07T00:00:00-03:00",
+      "readingMinutes": 1,
+      "views7d": 0,
+      "authorId": "imperivm"
+    },
+    {
+      "id": "p013",
+      "slug": "update-portal-com-imagens-e-video",
+      "title": "Update do Portal: imagens e vídeo no ar",
+      "excerpt": "Testamos o novo fluxo editorial: markdown com imagens, embed de vídeo e o visual \"jornal 1940\".",
+      "category": "noticias",
+      "type": "article",
+      "tags": ["Anúncio", "Desenvolvimento"],
+      "coverImage": "/assets/img/posts/update-portal/capa.jpg",
+      "publishedAt": "2026-02-09T10:00:00-03:00",
+      "readingMinutes": 2,
+      "views7d": 0,
+      "authorId": "imperivm"
+    },
+    {
+      "id": "p014",
+      "slug": "celular-velho-cold-wallet",
+      "title": "Por que usar um celular velho pode ser a melhor opção para cold wallet",
+      "excerpt": "Um smartphone antigo, isolado e dedicado pode ser mais seguro do que uma hardware wallet cara — desde que você faça o fluxo certo (PSBT + assinatura offline + QR) e trate o aparelho como cofre.",
+      "category": "analises",
+      "type": "article",
+      "tags": ["Segurança", "Cold Wallet", "PSBT", "Boas Práticas"],
+      "coverImage": "/assets/img/posts/analise-coldwallet-celular-velho/capa.png",
+      "publishedAt": "2026-02-10T00:00:00-03:00",
+      "readingMinutes": 8,
+      "views7d": 0,
+      "authorId": "arthur"
+
+    },
+    {
+  "id": "p015",
+  "slug": "conteudo-gratuito-vs-pago-comunidade",
+  "title": "Conteúdo gratuito vs pago: a comunidade deve ter acesso total?",
+  "excerpt": "Debate editorial: qualidade custa — mas Bitcoin é soberania. A síntese: mostrar o essencial ao público e reservar profundidade para um grupo seletivo.",
+  "category": "debates",
+  "type": "article",
+  "tags": ["Editorial", "Comunidade", "Estratégia", "Ética"],
+  "coverImage": "/assets/img/hero-imperivm.png",
+  "publishedAt": "2026-02-10T01:20:00-03:00",
+  "readingMinutes": 6,
+  "views7d": 0,
+  "authorId": "imperivm",
+  "participants": ["imperivm", "arthur"]
+}
+
+  ]
+}

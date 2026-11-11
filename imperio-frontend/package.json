@@ -1,0 +1,29 @@
+{
+  "name": "imperio-btc-site",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "predev": "node scripts/build-posts.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/build-posts.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier -w ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "eslint": "^10.0.0",
+    "prettier": "^3.8.1",
+    "vite": "^7.3.1",
+    "gray-matter": "^4.0.3",
+    "marked": "^17.0.1"
+  }
+}
