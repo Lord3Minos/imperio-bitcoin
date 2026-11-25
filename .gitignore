@@ -5,8 +5,8 @@ dist/
 .npm/
 .cache/
 coverage/
-/imperio-frontend/node/
-/imperio-frontend/src/content/posts.compiled.json
+node/
+posts.compiled.json
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*

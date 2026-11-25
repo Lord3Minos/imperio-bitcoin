@@ -12,8 +12,7 @@ module.exports = {
   root: resolve(__dirname, 'src/pages'),
   base: './',
   publicDir: resolve(__dirname, 'src'),
-  // DEV B: o frontend segue chamando fetch('/api/...')
-  // e o Vite encaminha para o Spring Boot em http://localhost:8080
+  // /api é encaminhado ao serviço editorial Imperivm na porta 8080.
   server: {
     proxy: {
       '/api': {
