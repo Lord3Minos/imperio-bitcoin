@@ -95,6 +95,18 @@ function getQueryParam(name) {
  * Data loaders
  * ========================= */
 async function loadCompiledPosts() {
+  try {
+    const editorial = await fetch("/api/posts", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2000),
+    });
+    if (editorial.ok) {
+      const data = await editorial.json();
+      if (Array.isArray(data.posts)) return data.posts;
+    }
+  } catch {
+    // O catálogo do build mantém a leitura disponível durante uma falha do Editorial.
+  }
   const res = await fetch(POSTS_INDEX_URL, { cache: "no-store" });
   if (!res.ok) throw new Error(`Falha ao carregar posts.compiled.json (${res.status})`);
   const data = await res.json();
@@ -191,6 +203,68 @@ function ensureBottomShareBar() {
   bottom.className = "share-bar share-bar-bottom";
   bottom.setAttribute("data-share-bar", "");
   actions.appendChild(bottom);
+}
+
+function initTrackedSharing(post, bars) {
+  if (post.category !== "noticias" || post._missing) return;
+  const panel = document.querySelector("[data-tracked-sharing]");
+  if (!panel) return;
+  panel.hidden = false;
+
+  const button = panel.querySelector("[data-create-share]");
+  const message = panel.querySelector("[data-share-message]");
+  const input = panel.querySelector("[data-share-url]");
+  const parentId = getQueryParam("scar");
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  const validParent = uuid.test(parentId) ? parentId : null;
+  if (validParent && window.crypto?.randomUUID) {
+    try {
+      let visitorId = localStorage.getItem("imperio.visitor");
+      if (!uuid.test(visitorId)) {
+        visitorId = crypto.randomUUID();
+        localStorage.setItem("imperio.visitor", visitorId);
+      }
+      fetch(`/api/compartilhamentos/${validParent}/views`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: post.slug, visitorId }),
+      }).catch(() => {});
+    } catch {
+      // A leitura continua quando o navegador bloqueia o armazenamento local.
+    }
+  }
+
+  button.addEventListener("click", async () => {
+    const token = sessionStorage.getItem("imperio.session");
+    if (!token) {
+      message.textContent = "Entre na sua conta para gerar um link.";
+      return;
+    }
+    button.disabled = true;
+    message.textContent = "Gerando link…";
+    try {
+      const response = await fetch("/api/compartilhamentos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ slug: post.slug, parentId: validParent }),
+      });
+      if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
+      if (response.status === 404) throw new Error("O link de origem ou a notícia não está disponível.");
+      if (!response.ok) throw new Error("Não foi possível gerar o link.");
+      const share = await response.json();
+      const link = new URL("post.html", location.href);
+      link.searchParams.set("slug", post.slug);
+      link.searchParams.set("scar", share.id);
+      input.value = link.href;
+      input.hidden = false;
+      renderShareBars(bars, { title: post.title, url: link.href });
+      message.textContent = "Link criado. Use os botões de compartilhamento ou copie o endereço.";
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
 }
 
 /* =========================
@@ -770,6 +844,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: post.title || "Imperivm Bitcoin",
       url: window.location.href,
     });
+    initTrackedSharing(post, el.shareBars);
 
     // Prev/Next
     const { prev, next } = computePrevNext(posts, slug);

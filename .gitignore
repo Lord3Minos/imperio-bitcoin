@@ -60,6 +60,8 @@ Thumbs.db
 *.swp
 
 # Local backup archives
+/imperivm-scar-merged/
+/SCAR-ENGINE/
 /Zips/
 *.zip
 *.tar

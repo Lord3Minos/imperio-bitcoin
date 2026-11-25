@@ -1742,3 +1742,61 @@ body::after {
   display: block;
 }
 
+
+.imperio-account .account-grid:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.account-form {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.account-form input,
+.account-form textarea,
+.scar-share input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #49464c;
+  border-radius: 8px;
+  background: #151417;
+  color: inherit;
+  font: inherit;
+}
+
+.account-form button {
+  justify-self: start;
+}
+
+.account-form output {
+  display: block;
+  margin-top: 8px;
+  color: var(--dourado);
+  overflow-wrap: anywhere;
+}
+
+.account-actions,
+.scar-share {
+  margin-top: 20px;
+}
+
+.account-list {
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+
+.scar-share p,
+.scar-share input {
+  margin-top: 8px;
+}
+
+.scar-share a {
+  margin-left: 8px;
+}

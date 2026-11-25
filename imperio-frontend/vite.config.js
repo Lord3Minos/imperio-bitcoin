@@ -1,5 +1,12 @@
 const { resolve } = require('node:path');
 
+const proxy = {
+  '/api/auth': { target: process.env.CADASTRO_URL || 'http://127.0.0.1:8081' },
+  '/api/compartilhamentos': { target: process.env.COMPARTILHAMENTO_URL || 'http://127.0.0.1:8082' },
+  '/api/notificacoes': { target: process.env.NOTIFICACAO_URL || 'http://127.0.0.1:8083' },
+  '/api/posts': { target: process.env.EDITORIAL_URL || 'http://127.0.0.1:8080' },
+};
+
 /**
  * Vite multi-page (MPA)
  * - HTML fica em: src/pages
@@ -12,15 +19,8 @@ module.exports = {
   root: resolve(__dirname, 'src/pages'),
   base: './',
   publicDir: resolve(__dirname, 'src'),
-  // /api é encaminhado ao serviço editorial Imperivm na porta 8080.
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8080',
-        changeOrigin: true
-      }
-    }
-  },
+  server: { proxy },
+  preview: { proxy },
   // Nota: ao usar publicDir=src, você pode referenciar arquivos com:
   // /assets/...
   // Porém aqui estamos usando paths relativos (../assets/..), que também funcionam.
@@ -37,6 +37,7 @@ module.exports = {
         // ✅ adicionar estes dois:
         post: resolve(__dirname, 'src/pages/post.html'),
         autor: resolve(__dirname, 'src/pages/autor.html'),
+        conta: resolve(__dirname, 'src/pages/conta.html'),
 
         mercado: resolve(__dirname, 'src/pages/mercado.html'),
         comunidade: resolve(__dirname, 'src/pages/comunidade.html'),

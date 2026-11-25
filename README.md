@@ -1,55 +1,21 @@
 # Império Bitcoin
 
-Portal editorial Vite e seis aplicações Spring Boot independentes. A organização por domínio permite compilar, iniciar e implantar cada serviço separadamente.
+O portal Vite roda com quatro serviços independentes em Java 17, Spring Boot 4.0.2 e Maven. Cada serviço tem seu próprio POM, Maven Wrapper, porta e endpoint `GET /health`.
 
-## Estrutura
+| Serviço | Porta | Responsabilidade e dados |
+| --- | --- | --- |
+| [imperio-back-end](imperio-back-end/) | 8080 | Serviço principal. Lê o catálogo JSON gerado dos artigos Markdown do portal. |
+| [cadastro-back-end](cadastro-back-end/) | 8081 | Cadastro, login por frase mnemônica e sessões. Banco próprio com contas e sessões. |
+| [Compartilhamento-back-end](Compartilhamento-back-end/) | 8082 | Links rastreáveis, relação pai/filho, visualizações e fila de saída de eventos. Banco próprio. |
+| [notificacao-back-end](notificacao-back-end/) | 8083 | Caixa de notificações de visualização e marcação de leitura. Banco próprio. |
 
-```text
-imperio-frontend/
-imperio-backend/
-  compartilhamento-backend/
-  notificacoes-backend/
-  cadastro-backend/
-  algoritmos/
-    scar-backend/
-    imperivm-backend/
-    sistema-pagamento-backend/
-```
+A pasta `imperivm-scar-merged/` contém a versão anterior que empacotava o portal com o Scar. Os documentos numerados e a proposta Word registram o planejamento anterior.
 
-O portal mantém páginas, estilos, artigos Markdown e compilador existentes. O Scar foi movido de `scar-backend/` para `imperio-backend/algoritmos/scar-backend/`, com as classes de tokens preservadas. O POM do Scar passou a gerar somente seu próprio backend. Cada serviço tem POM, Maven Wrapper, classe principal e configuração de porta próprios.
+## Rodar localmente
 
-## Responsabilidades e estágio
+Use um JDK 17 e Node 22 a partir da versão 22.13. O Maven Wrapper baixa o Maven e as dependências na primeira execução.
 
-| Aplicação | Porta padrão | Responsabilidade | Implementação atual |
-| --- | --- | --- | --- |
-| Frontend | 5173 | Interface editorial do Império | Portal estático existente |
-| Imperivm | 8080 | Artigos, publicações, revisões e coordenação editorial | Aplicação inicial e GET /health |
-| Scar | 8081 | Linhagem e rastreabilidade de tokens | API de tokens existente e GET /health |
-| Compartilhamento | 8082 | Regras e operações de distribuição de conteúdo | Aplicação inicial e GET /health |
-| Notificações | 8083 | Processamento e histórico de avisos | Aplicação inicial e GET /health |
-| Cadastro | 8084 | Cadastro de pessoas e identidade usada nos fluxos | Aplicação inicial e GET /health |
-| SistemaPagamento | 8085 | Apuração de repasses e pagamentos | Aplicação inicial e GET /health |
-
-A interpretação adotada é que Imperivm será o backend editorial e compartilhamento terá serviço próprio. A pasta `algoritmos/` agrupa três serviços independentes e serve apenas à organização do código.
-
-## Executar
-
-Pré-requisitos do backend são Java 17 e Maven ou o Maven Wrapper de cada pasta. Para o frontend, utilizar Node compatível com o lockfile do Vite, como Node 22 a partir de 22.13, e npm.
-
-Na raiz, iniciar cada backend desejado em um terminal separado.
-
-```bash
-mvn -f imperio-backend/algoritmos/imperivm-backend/pom.xml spring-boot:run
-mvn -f imperio-backend/algoritmos/scar-backend/pom.xml spring-boot:run
-mvn -f imperio-backend/compartilhamento-backend/pom.xml spring-boot:run
-mvn -f imperio-backend/notificacoes-backend/pom.xml spring-boot:run
-mvn -f imperio-backend/cadastro-backend/pom.xml spring-boot:run
-mvn -f imperio-backend/algoritmos/sistema-pagamento-backend/pom.xml spring-boot:run
-```
-
-Alternativamente, dentro da pasta de cada serviço, executar `./mvnw spring-boot:run`. A variável `SERVER_PORT` permite alterar sua porta. Compilar um serviço com `mvn -f <pasta-do-servico>/pom.xml clean package` e executar seu JAR em `target/`. Usar `clean` ao recompilar o Scar remove arquivos estáticos que possam ter restado do antigo empacotamento.
-
-Para o portal, em outro terminal:
+No frontend, as etapas `predev` e `prebuild` geram o catálogo lido pelo Editorial. O catálogo também pode ser gerado separadamente com `node scripts/build-posts.mjs` dentro da pasta do portal.
 
 ```bash
 cd imperio-frontend
@@ -57,14 +23,42 @@ npm ci
 npm run dev
 ```
 
-Abrir `http://localhost:5173`. Conferir a saúde de um backend, por exemplo `curl http://localhost:8081/health`.
+A partir da raiz do repositório, execute cada linha de backend em um terminal separado.
 
-O proxy `/api` do Vite aponta para Imperivm em 8080. Os endpoints editoriais ainda precisam ser implementados com esse prefixo. O portal continua carregando o catálogo JSON estático. A API de tokens mantém `/tokens` no Scar em 8081.
+```bash
+cd imperio-back-end && ./mvnw spring-boot:run
+cd cadastro-back-end && ./mvnw spring-boot:run
+cd Compartilhamento-back-end && ./mvnw spring-boot:run
+cd notificacao-back-end && ./mvnw spring-boot:run
+```
 
-## Próximas implementações
+Abra `http://localhost:5173` e use **Conta**. O proxy Vite encaminha as rotas públicas às quatro portas. Em cada pasta, `./mvnw clean package` gera o JAR executável em `target/`. Execute-o a partir da pasta do serviço para conservar os caminhos relativos do catálogo e do banco.
 
-As cinco aplicações novas são bases executáveis com saúde HTTP. Seus fluxos de negócio, bancos próprios, autenticação, comunicação REST entre serviços, filas e contratos ainda precisam ser implementados. No Scar, o vínculo a artigos e autores continua pendente. Cada serviço deverá controlar seus dados e usar contratos de rede para acessar outros domínios.
+Os três bancos H2 ficam em `data/` dentro das respectivas pastas de serviço. Reiniciar um processo mantém os registros enquanto esses arquivos forem preservados. As portas e o endereço de escuta são configuráveis via `SERVER_PORT` e `SERVER_ADDRESS`. Para mudar o catálogo, use `IMPERIO_CATALOG` com o caminho de `posts.compiled.json`. Os endereços dos serviços podem ser ajustados com `EDITORIAL_URL`, `CADASTRO_URL`, `COMPARTILHAMENTO_URL` e `NOTIFICACAO_URL`.
 
-Para o recorte da disciplina, priorizar o fluxo Editorial–Scar–Notificações e os seis testes obrigatórios. Cadastro e compartilhamento podem evoluir conforme os contratos desse fluxo forem definidos. SistemaPagamento fica preparado para a evolução de repasses.
+A configuração padrão escuta apenas em loopback e tem uma chave interna de demonstração. Para um ambiente compartilhado, configure a mesma chave privada em `IMPERIO_INTERNAL_KEY` no Cadastro, Compartilhamento e Notificações, encaminhe as rotas públicas por HTTPS e mantenha `/internal/*` na rede privada.
 
-Os documentos `01_AUDITORIA_TECNICA.md`, `02_GUIA_SIMPLIFICADO_ESTEVÃO.md`, `03_PLANO_DE_IMPLEMENTACAO.md` e a proposta Word registram o estado e o planejamento anteriores a esta reorganização. Suas referências ao antigo caminho `scar-backend/` correspondem agora à pasta dentro de `imperio-backend/algoritmos/`.
+## Fluxo para a apresentação
+
+1. Em **Conta**, crie um usuário e guarde a frase mnemônica exibida no cadastro. Entre com o usuário e a frase. É uma credencial própria do portal, gerada com 22 palavras aleatórias. As sessões expiram em 24 horas.
+2. Abra uma notícia com conteúdo e selecione **Gerar link rastreável**. O Compartilhamento consulta o Cadastro para identificar o dono e o Editorial para confirmar a notícia.
+3. Abra o link em outro perfil de navegador. A primeira abertura conta para o dono do link. Recarregamentos com o mesmo identificador de navegador não acrescentam outra visualização ao mesmo link.
+4. Entre com outro usuário e gere um novo link a partir do link recebido. O novo compartilhamento registra o ID do link pai. Quem abrir o novo link conta para o dono do filho. Cada contador mede as aberturas diretas do respectivo link. A métrica usa um identificador do armazenamento local do navegador.
+5. Abra **Conta** e clique em **Atualizar**. O painel mostra as visualizações dos seus links e os avisos recebidos. Os avisos podem ser marcados como lidos.
+6. Para demonstrar falha isolada, pare Notificações e abra um link em um perfil novo. A visualização é gravada junto com o evento pendente em uma transação do Compartilhamento. Ao subir Notificações de novo, o Compartilhamento reenvia o evento por HTTP e marca a entrega. O ID único do evento impede avisos duplicados.
+
+## APIs públicas
+
+Passe `Authorization: Bearer <token>` nas operações da conta. Cada serviço define seus próprios endpoints HTTP.
+
+| Método e caminho | Entrada ou retorno |
+| --- | --- |
+| `GET /api/posts` e `GET /api/posts/{slug}` | Catálogo ou postagem individual. |
+| `POST /api/auth/cadastro` | Recebe `username`. Retorna a conta e a frase `mnemonic` uma vez. |
+| `POST /api/auth/login` | Recebe `username` e `mnemonic`. Retorna `token` e `expiresAt`. |
+| `POST /api/auth/logout` | Encerra a sessão usada na requisição. |
+| `POST /api/compartilhamentos` | Recebe `slug` e `parentId` opcional. Retorna o novo ID do link. |
+| `POST /api/compartilhamentos/{id}/views` | Recebe `slug` e `visitorId` (UUID). Retorna `counted`. |
+| `GET /api/compartilhamentos/meus` | Links do usuário, IDs dos pais e totais de visualizações. |
+| `GET /api/notificacoes` | Até 100 notificações recentes do usuário. |
+| `PATCH /api/notificacoes/{id}/lida` | Marca um aviso do usuário como lido. |
