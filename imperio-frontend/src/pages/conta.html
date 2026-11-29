@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Minha conta — Imperivm Bitcoin</title>
     <link rel="stylesheet" href="/assets/css/style.css" />
-    <script src="/assets/js/conta.js" defer></script>
+    <script type="module" src="./conta.js"></script>
   </head>
   <body>
     <header class="site-nav">
@@ -27,10 +27,6 @@
           <input id="register-user" name="username" autocomplete="username"
             required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" />
           <button class="share-btn" type="submit">Gerar frase de acesso</button>
-          <div id="mnemonic-result" hidden>
-            <p>Guarde a frase em um local seguro. Ela é exibida somente no cadastro.</p>
-            <output id="new-mnemonic"></output>
-          </div>
         </form>
 
         <form id="login-form" class="card account-form">
@@ -42,6 +38,13 @@
             spellcheck="false" autocomplete="off"></textarea>
           <button class="share-btn" type="submit">Entrar</button>
         </form>
+
+        <aside id="mnemonic-result" hidden>
+          <div class="card account-form">
+            <p>Guarde esta frase de 12 palavras para acessar sua conta do portal.</p>
+            <output id="new-mnemonic"></output>
+          </div>
+        </aside>
       </section>
 
       <section id="account-member" hidden>

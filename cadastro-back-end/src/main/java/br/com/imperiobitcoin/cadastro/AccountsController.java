@@ -22,13 +22,24 @@ public class AccountsController {
     @PostMapping("/api/auth/cadastro")
     public ResponseEntity<Accounts.Registration> register(@RequestBody Registration body) {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
-                .body(accounts.register(body.username()));
+                .body(accounts.register(body.username(), body.publicAddress(), body.nonce(), body.signature()));
+    }
+
+    @PostMapping("/api/auth/desafio")
+    public ResponseEntity<Accounts.Challenge> challenge(@RequestBody Challenge body) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(accounts.challenge(body.username()));
     }
 
     @PostMapping("/api/auth/login")
     public ResponseEntity<Accounts.Login> login(@RequestBody Login body) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(accounts.login(body.username(), body.mnemonic()));
+                .body(accounts.login(body.username(), body.nonce(), body.signature()));
+    }
+
+    @PostMapping("/api/auth/migracao")
+    public ResponseEntity<Accounts.Registration> migrate(@RequestBody Migration body) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(accounts.migrate(body.username(), body.mnemonic(), body.publicAddress(), body.nonce(), body.signature()));
     }
 
     @PostMapping("/api/auth/logout")
@@ -46,6 +57,8 @@ public class AccountsController {
         return accounts.identify(authorization);
     }
 
-    record Registration(String username) {}
-    record Login(String username, String mnemonic) {}
+    record Challenge(String username) {}
+    record Registration(String username, String publicAddress, String nonce, String signature) {}
+    record Login(String username, String nonce, String signature) {}
+    record Migration(String username, String mnemonic, String publicAddress, String nonce, String signature) {}
 }

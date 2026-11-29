@@ -1,4 +1,4 @@
-"use strict";
+import { HDNodeWallet, Mnemonic, randomBytes } from "ethers";
 
 const SESSION_KEY = "imperio.session";
 const statusText = document.getElementById("account-status");
@@ -6,10 +6,12 @@ const guest = document.getElementById("account-guest");
 const member = document.getElementById("account-member");
 const register = document.getElementById("register-form");
 const login = document.getElementById("login-form");
+const authButtons = [register, login].map(form => form.querySelector("button"));
 const phrase = document.getElementById("new-mnemonic");
 const phraseResult = document.getElementById("mnemonic-result");
 const shares = document.getElementById("share-list");
 const notices = document.getElementById("notification-list");
+let pendingCredential;
 
 async function request(path, { method = "GET", body, token } = {}) {
   const headers = {};
@@ -36,6 +38,34 @@ function showSession(token) {
 function clearPhrase() {
   phrase.textContent = "";
   phraseResult.hidden = true;
+}
+
+function newPhrase(username, operation) {
+  const name = username.trim().toLowerCase();
+  if (pendingCredential?.username !== name || pendingCredential?.operation !== operation) {
+    clearPhrase();
+    pendingCredential = { username: name, operation, mnemonic: Mnemonic.entropyToPhrase(randomBytes(16)) };
+  }
+  return pendingCredential.mnemonic;
+}
+
+async function signChallenge(username, wallet) {
+  const { nonce, message } = await request("/api/auth/desafio", { method: "POST", body: { username } });
+  return { nonce, signature: wallet.signMessageSync(message) };
+}
+
+async function saveCredential(operation, username, legacyMnemonic) {
+  const mnemonic = newPhrase(username, operation);
+  const wallet = HDNodeWallet.fromPhrase(mnemonic, "", "m");
+  const proof = await signChallenge(username, wallet);
+  phrase.textContent = mnemonic;
+  phraseResult.hidden = false;
+  const { account } = await request(`/api/auth/${operation}`, {
+    method: "POST",
+    body: { username, publicAddress: wallet.address, ...proof, mnemonic: legacyMnemonic },
+  });
+  pendingCredential = undefined;
+  return account;
 }
 
 function entry(text) {
@@ -119,32 +149,43 @@ async function refresh() {
 function onSubmit(form, submit) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const button = form.querySelector("button");
-    button.disabled = true;
+    authButtons.forEach(button => { button.disabled = true; });
     statusText.textContent = "";
     try {
       await submit(Object.fromEntries(new FormData(form)));
     } catch (error) {
       statusText.textContent = error.message;
     } finally {
-      button.disabled = false;
+      authButtons.forEach(button => { button.disabled = false; });
     }
   });
 }
 
-onSubmit(register, async body => {
-  clearPhrase();
-  const data = await request("/api/auth/cadastro", { method: "POST", body });
-  phrase.textContent = data.mnemonic;
-  phraseResult.hidden = false;
-  login.elements.username.value = data.account.username;
+onSubmit(register, async ({ username }) => {
+  const account = await saveCredential("cadastro", username);
+  login.elements.username.value = account.username;
   statusText.textContent = "Conta criada. Use a frase para entrar.";
 });
 
-onSubmit(login, async body => {
-  const data = await request("/api/auth/login", { method: "POST", body });
+onSubmit(login, async ({ username, mnemonic }) => {
+  const normalized = mnemonic.trim().toLowerCase().replace(/\s+/g, " ");
+  const wordCount = normalized.split(" ").length;
+  if (wordCount === 22) {
+    const account = await saveCredential("migracao", username, normalized);
+    login.elements.username.value = account.username;
+    login.elements.mnemonic.value = "";
+    statusText.textContent = "Conta atualizada. Guarde a nova frase de 12 palavras e entre com ela.";
+    return;
+  }
+  if (wordCount !== 12 || !Mnemonic.isValidMnemonic(normalized)) {
+    throw new Error("Frase mnemônica inválida.");
+  }
+  const wallet = HDNodeWallet.fromPhrase(normalized, "", "m");
+  const proof = await signChallenge(username, wallet);
+  const data = await request("/api/auth/login", { method: "POST", body: { username, ...proof } });
   sessionStorage.setItem(SESSION_KEY, data.token);
   login.reset();
+  pendingCredential = undefined;
   clearPhrase();
   statusText.textContent = `Sessão iniciada como ${data.account.username}.`;
   await refresh();

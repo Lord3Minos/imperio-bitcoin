@@ -40,7 +40,7 @@ A configuração padrão escuta apenas em loopback e tem uma chave interna de de
 
 ## Fluxo para a apresentação
 
-1. Em **Conta**, crie um usuário e guarde a frase mnemônica exibida no cadastro. Entre com o usuário e a frase. É uma credencial própria do portal, gerada com 22 palavras aleatórias. As sessões expiram em 24 horas.
+1. Em **Conta**, crie um usuário e guarde a frase BIP-39 de 12 palavras gerada no navegador. Ao entrar, o navegador usa a frase para assinar um desafio de uso único. O Cadastro verifica a assinatura com o endereço público da conta e emite um JWT de 24 horas. Para atualizar uma conta antiga, entre uma vez com a frase de 22 palavras e guarde a nova frase exibida pelo portal.
 2. Abra uma notícia com conteúdo e selecione **Gerar link rastreável**. O Compartilhamento consulta o Cadastro para identificar o dono e o Editorial para confirmar a notícia.
 3. Abra o link em outro perfil de navegador. A primeira abertura conta para o dono do link. Recarregamentos com o mesmo identificador de navegador não acrescentam outra visualização ao mesmo link.
 4. Entre com outro usuário e gere um novo link a partir do link recebido. O novo compartilhamento registra o ID do link pai. Quem abrir o novo link conta para o dono do filho. Cada contador mede as aberturas diretas do respectivo link. A métrica usa um identificador do armazenamento local do navegador.
@@ -54,11 +54,15 @@ Passe `Authorization: Bearer <token>` nas operações da conta. Cada serviço de
 | Método e caminho | Entrada ou retorno |
 | --- | --- |
 | `GET /api/posts` e `GET /api/posts/{slug}` | Catálogo ou postagem individual. |
-| `POST /api/auth/cadastro` | Recebe `username`. Retorna a conta e a frase `mnemonic` uma vez. |
-| `POST /api/auth/login` | Recebe `username` e `mnemonic`. Retorna `token` e `expiresAt`. |
+| `POST /api/auth/desafio` | Recebe `username`. Retorna `nonce`, `message` e `expiresAt`. O desafio expira em cinco minutos. |
+| `POST /api/auth/cadastro` | Recebe `username`, `publicAddress`, `nonce` e `signature`. Retorna `account`. |
+| `POST /api/auth/login` | Recebe `username`, `nonce` e `signature`. Retorna `account`, `token` (JWT) e `expiresAt`. |
+| `POST /api/auth/migracao` | Recebe `username`, a frase antiga em `mnemonic`, `publicAddress`, `nonce` e `signature` da nova credencial. Retorna `account` com o mesmo identificador. |
 | `POST /api/auth/logout` | Encerra a sessão usada na requisição. |
 | `POST /api/compartilhamentos` | Recebe `slug` e `parentId` opcional. Retorna o novo ID do link. |
 | `POST /api/compartilhamentos/{id}/views` | Recebe `slug` e `visitorId` (UUID). Retorna `counted`. |
 | `GET /api/compartilhamentos/meus` | Links do usuário, IDs dos pais e totais de visualizações. |
 | `GET /api/notificacoes` | Até 100 notificações recentes do usuário. |
 | `PATCH /api/notificacoes/{id}/lida` | Marca um aviso do usuário como lido. |
+
+Os clientes derivam a chave mestra BIP-32 (`m`) da frase BIP-39 com passphrase vazia e assinam o texto exato de `message` em UTF-8 com o prefixo Ethereum EIP-191. Envie `signature` como `0x` seguido dos 65 bytes hexadecimais de `r`, `s` e `v`.
