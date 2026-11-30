@@ -26,14 +26,18 @@ public class ShareController {
                                      @RequestBody CreateShare body) {
         UUID owner = remote.identify(authorization);
         String slug = validatedSlug(body.slug());
-        remote.requireNews(slug);
-        return shares.create(owner, slug, body.parentId());
+        UUID author = remote.requireNewsAuthor(slug);
+        return shares.create(owner, slug, author, body.parentId());
     }
 
     @GetMapping("/meus")
     public ResponseEntity<List<ShareService.Share>> mine(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(shares.ownedBy(remote.identify(authorization)));
+        UUID owner = remote.identify(authorization);
+        if (remote.isAuthor(owner)) {
+            shares.attachLegacyRoots(owner, remote.legacyPostsBy(owner, shares.legacyPostSlugs()));
+        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(shares.ownedBy(owner));
     }
 
     @PostMapping("/{id}/views")

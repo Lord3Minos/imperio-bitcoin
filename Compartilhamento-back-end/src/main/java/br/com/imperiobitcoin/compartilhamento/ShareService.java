@@ -19,23 +19,78 @@ public class ShareService {
         this.db = db;
     }
 
-    public Share create(UUID owner, String slug, UUID parent) {
+    @Transactional
+    public Share create(UUID owner, String slug, UUID author, UUID parent) {
         if (parent != null && !find(parent).slug().equals(slug)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "O link pai pertence a outra notícia");
         }
+        UUID root = canonicalRoot(slug, author);
+        if (author.equals(owner) && (parent == null || root.equals(parent))) {
+            return sharesWithViews(owner, root).get(0);
+        }
+
+        UUID parentId = parent == null ? root : parent;
         UUID id = UUID.randomUUID();
         db.update("INSERT INTO shares (id, post_slug, owner_id, parent_id) VALUES (?, ?, ?, ?)",
-                id, slug, owner, parent);
-        return new Share(id, slug, parent, 0);
+                id, slug, owner, parentId);
+        return new Share(id, slug, parentId, 0, 0);
     }
 
     public List<Share> ownedBy(UUID owner) {
+        return sharesWithViews(owner, null);
+    }
+
+    private List<Share> sharesWithViews(UUID owner, UUID shareId) {
         return db.query("""
+                WITH RECURSIVE branch (link_id, share_id) AS (
+                    SELECT id, id FROM shares WHERE owner_id = ? AND id = COALESCE(?, id)
+                    UNION ALL
+                    SELECT branch.link_id, child.id FROM branch
+                    JOIN shares child ON child.parent_id = branch.share_id
+                )
                 SELECT s.id, s.post_slug, s.parent_id,
-                       (SELECT COUNT(*) FROM share_views v WHERE v.share_id = s.id) AS views
-                FROM shares s WHERE s.owner_id = ? ORDER BY s.created_at DESC, s.id
+                       COUNT(CASE WHEN branch.share_id = s.id THEN v.visitor_id END) AS views,
+                       COUNT(v.visitor_id) AS total_views
+                FROM branch JOIN shares s ON s.id = branch.link_id
+                LEFT JOIN share_views v ON v.share_id = branch.share_id
+                GROUP BY s.id, s.post_slug, s.parent_id, s.created_at
+                ORDER BY s.created_at DESC, s.id
                 """, (rs, row) -> new Share(rs.getObject("id", UUID.class), rs.getString("post_slug"),
-                rs.getObject("parent_id", UUID.class), rs.getLong("views")), owner);
+                rs.getObject("parent_id", UUID.class), rs.getLong("views"), rs.getLong("total_views")), owner, shareId);
+    }
+
+    List<String> legacyPostSlugs() {
+        return db.queryForList("""
+                SELECT DISTINCT post_slug FROM shares WHERE parent_id IS NULL AND root_slug IS NULL ORDER BY post_slug
+                """, String.class);
+    }
+
+    @Transactional
+    public void attachLegacyRoots(UUID author, List<String> slugs) {
+        for (String slug : slugs) {
+            canonicalRoot(slug, author);
+        }
+    }
+
+    private UUID canonicalRoot(String slug, UUID author) {
+        var roots = db.queryForList("SELECT id FROM shares WHERE root_slug = ?", UUID.class, slug);
+        if (!roots.isEmpty()) {
+            UUID root = roots.get(0);
+            db.update("UPDATE shares SET owner_id = ? WHERE id = ? AND owner_id <> ?", author, root, author);
+            return root;
+        }
+
+        UUID root = UUID.randomUUID();
+        try {
+            db.update("INSERT INTO shares (id, post_slug, owner_id, root_slug) VALUES (?, ?, ?, ?)",
+                    root, slug, author, slug);
+        } catch (DuplicateKeyException ex) {
+            return db.queryForObject("SELECT id FROM shares WHERE root_slug = ?", UUID.class, slug);
+        }
+        db.update("""
+                UPDATE shares SET parent_id = ? WHERE post_slug = ? AND parent_id IS NULL AND root_slug IS NULL
+                """, root, slug);
+        return root;
     }
 
     @Transactional
@@ -83,6 +138,6 @@ public class ShareService {
     }
 
     private record ShareOwner(String slug, UUID owner) {}
-    public record Share(UUID id, String slug, UUID parentId, long views) {}
+    public record Share(UUID id, String slug, UUID parentId, long views, long totalViews) {}
     public record ViewEvent(UUID id, UUID recipientId, UUID shareId, String slug, OffsetDateTime occurredAt) {}
 }

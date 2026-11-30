@@ -250,7 +250,10 @@ function initTrackedSharing(post, bars) {
       });
       if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
       if (response.status === 404) throw new Error("O link de origem ou a notícia não está disponível.");
-      if (!response.ok) throw new Error("Não foi possível gerar o link.");
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        throw new Error(problem?.detail || "Não foi possível gerar o link.");
+      }
       const share = await response.json();
       const link = new URL("post.html", location.href);
       link.searchParams.set("slug", post.slug);

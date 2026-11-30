@@ -86,7 +86,8 @@ function showShares(items) {
   if (!items.length) shares.append(entry("Você ainda não compartilhou notícias."));
   for (const share of items) {
     const item = entry("");
-    item.append(newsLink(share.slug, share.id), ` · ${share.views} visualizações`);
+    item.append(newsLink(share.slug, share.id),
+      ` · ${share.views} visualizações diretas · ${share.totalViews} no total da cadeia`);
     if (share.parentId) {
       const source = document.createElement("small");
       source.textContent = ` · Link de origem ${share.parentId.slice(0, 8)}`;

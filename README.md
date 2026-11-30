@@ -38,13 +38,19 @@ Os três bancos H2 ficam em `data/` dentro das respectivas pastas de serviço. R
 
 A configuração padrão escuta apenas em loopback e tem uma chave interna de demonstração. Para um ambiente compartilhado, configure a mesma chave privada em `IMPERIO_INTERNAL_KEY` no Cadastro, Compartilhamento e Notificações, encaminhe as rotas públicas por HTTPS e mantenha `/internal/*` na rede privada.
 
+Para habilitar a geração de links rastreáveis, configure `IMPERIO_AUTHOR_ACCOUNTS` no serviço de Compartilhamento. Use o `authorId` do catálogo e o UUID `account.id` retornado pelo Cadastro ao criar a conta ou iniciar a sessão. Exemplo de configuração com UUIDs fictícios:
+
+```bash
+export IMPERIO_AUTHOR_ACCOUNTS='arthur=00000000-0000-0000-0000-000000000001,imperivm=00000000-0000-0000-0000-000000000002'
+```
+
 ## Fluxo para a apresentação
 
 1. Em **Conta**, crie um usuário e guarde a frase BIP-39 de 12 palavras gerada no navegador. Ao entrar, o navegador usa a frase para assinar um desafio de uso único. O Cadastro verifica a assinatura com o endereço público da conta e emite um JWT de 24 horas. Para atualizar uma conta antiga, entre uma vez com a frase de 22 palavras e guarde a nova frase exibida pelo portal.
-2. Abra uma notícia com conteúdo e selecione **Gerar link rastreável**. O Compartilhamento consulta o Cadastro para identificar o dono e o Editorial para confirmar a notícia.
+2. Abra uma notícia com conteúdo e selecione **Gerar link rastreável**. O Compartilhamento identifica a conta da sessão, consulta o autor no Editorial e garante uma raiz da notícia em nome do autor vinculado. Na URL da notícia sem link de origem, o autor recebe a raiz e as demais contas geram links filhos dessa raiz.
 3. Abra o link em outro perfil de navegador. A primeira abertura conta para o dono do link. Recarregamentos com o mesmo identificador de navegador não acrescentam outra visualização ao mesmo link.
-4. Entre com outro usuário e gere um novo link a partir do link recebido. O novo compartilhamento registra o ID do link pai. Quem abrir o novo link conta para o dono do filho. Cada contador mede as aberturas diretas do respectivo link. A métrica usa um identificador do armazenamento local do navegador.
-5. Abra **Conta** e clique em **Atualizar**. O painel mostra as visualizações dos seus links e os avisos recebidos. Os avisos podem ser marcados como lidos.
+4. Entre com outro usuário e gere um novo link a partir do link recebido. O novo compartilhamento registra o ID do link pai. Uma abertura conta como visualização direta do link aberto e integra o total da cadeia de cada ancestral. Um mesmo identificador de navegador pode contar uma vez em cada link que abrir.
+5. Abra **Conta** e clique em **Atualizar**. O painel mostra as visualizações diretas, o total de cada cadeia e os avisos recebidos. Raízes antigas de uma notícia passam a compor a árvore do autor vinculado quando ele consulta o painel ou quando alguém gera um novo link da notícia. Os links antigos e suas visualizações são preservados.
 6. Para demonstrar falha isolada, pare Notificações e abra um link em um perfil novo. A visualização é gravada junto com o evento pendente em uma transação do Compartilhamento. Ao subir Notificações de novo, o Compartilhamento reenvia o evento por HTTP e marca a entrega. O ID único do evento impede avisos duplicados.
 
 ## APIs públicas
@@ -61,7 +67,7 @@ Passe `Authorization: Bearer <token>` nas operações da conta. Cada serviço de
 | `POST /api/auth/logout` | Encerra a sessão usada na requisição. |
 | `POST /api/compartilhamentos` | Recebe `slug` e `parentId` opcional. Retorna o novo ID do link. |
 | `POST /api/compartilhamentos/{id}/views` | Recebe `slug` e `visitorId` (UUID). Retorna `counted`. |
-| `GET /api/compartilhamentos/meus` | Links do usuário, IDs dos pais e totais de visualizações. |
+| `GET /api/compartilhamentos/meus` | Links do usuário, IDs dos pais, visualizações diretas (`views`) e total do link e de seus descendentes (`totalViews`). |
 | `GET /api/notificacoes` | Até 100 notificações recentes do usuário. |
 | `PATCH /api/notificacoes/{id}/lida` | Marca um aviso do usuário como lido. |
 
