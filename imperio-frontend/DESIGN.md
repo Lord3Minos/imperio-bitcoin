@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Imperivm Bitcoin
-description: "DS-001 v1.1. Sistema visual do jornal independente Imperivm Bitcoin e das suas interfaces editoriais, de leitura e de conta."
+description: "DS-001 v1.2. Sistema visual do jornal independente Imperivm Bitcoin e das suas interfaces editoriais, de leitura e de conta."
 colors:
   primary: "#F7931A"
   brand:
@@ -16,13 +16,15 @@ colors:
     purpura: "#632B70"
     solferino: "#A32B69"
   light:
-    canvas: "#F2EFE8"
-    surface: "#FBF8F2"
-    surface-muted: "#E9E4DA"
-    text: "#1B1B20"
+    canvas: "#F5F1E8"
+    canvas-edge: "#F1EBDD"
+    surface: "#F5F1E8"
+    surface-muted: "#E7E1D5"
+    surface-deep: "#DDD4C4"
+    text: "#1D1B22"
     text-muted: "#57504A"
-    rule: "#CFC6B6"
-    control-border: "#827967"
+    rule: "#C7BBA5"
+    control-border: "#716652"
     focus: "#174D93"
     success: "#245C3B"
     warning: "#6D4917"
@@ -31,7 +33,7 @@ colors:
     on-accent: "#FFFFFF"
     scrim: "#0B0B0D70"
     signature: "#6C4D14"
-    scrollbar-track: "#E9E4DA"
+    scrollbar-track: "#E7E1D5"
     scrollbar-thumb: "#936018"
     scrollbar-highlight: "#79601E"
     accent:
@@ -49,6 +51,7 @@ colors:
     canvas: "#121212"
     surface: "#101010"
     surface-muted: "#242424"
+    surface-deep: "#242424"
     text: "#EDEDED"
     text-muted: "#CFCFCF"
     rule: "#41382E"
@@ -220,7 +223,7 @@ components:
     rounded: "{rounded.paper}"
 ---
 
-# Imperivm Bitcoin · DESIGN.md v1.1
+# Imperivm Bitcoin · DESIGN.md v1.2
 
 ## Overview
 
@@ -228,11 +231,13 @@ components:
 
 A consolidação adota a capa do ZIP editorial sobre a base de engenharia `258fe1c` e recupera a paleta, o tipo de terminal e a fluidez dos ZIPs fundacionais. A direção combina estrutura de jornal clássico, identidade imperial romana e precisão de terminal técnico. As proporções 50% jornalística, 30% imperial e 20% tecnofuturista orientam a composição. Use colunas e filetes para ordenar a notícia, Cinzel e ouro para assinar o jornal, e dados monoespaçados para instrumentos e métricas. Abra a capa com jornalismo. O conteúdo exclusivo tem lugar secundário na navegação e na página.
 
-A masthead da capa traz **IMPERIVM BITCOIN** e o lema. Nas páginas internas, use assinatura compacta com link para Início. Reserve uma única imagem editorial dominante na capa, com legenda e crédito quando disponíveis. Prefira fotografia documental ou ilustração editorial original, com recorte sóbrio. Use detalhes arquitetônicos ou o símbolo ₿ com moderação. A hierarquia editorial precisa funcionar também sem imagem.
+A masthead da capa traz **IMPERIVM BITCOIN** e o lema. Nas páginas internas, a assinatura compacta inclui a logo fundacional e um link para Início. Na capa, o emblema aparece em telas a partir de 768 px e o masthead reserva mais espaço acima da manchete. Reserve uma única imagem editorial dominante na capa, com legenda e crédito quando disponíveis. Prefira fotografia documental ou ilustração editorial original, com recorte sóbrio. Use detalhes arquitetônicos ou o símbolo ₿ com moderação. A hierarquia editorial precisa funcionar também sem imagem.
 
 ## Colors
 
 O YAML no início define os valores do sistema. `primary` é o laranja Bitcoin para filetes, ornamentos e, no escuro, o acento padrão. No escuro, a assinatura conserva o ouro fundacional `#FFD700` e a superfície volta ao carvão `#121212`. O vermelho `#C62828` aparece no filete da rubrica da manchete. No claro, a assinatura e o acento padrão usam `#6C4D14` para leitura sobre o papel. Superfícies e textos vêm dos grupos `light` e `dark`. Use `text-muted` em metadados, `rule` em filetes decorativos e `control-border` em contornos necessários para reconhecer controles. Estados semânticos têm cor própria em ambos os temas.
+
+**Marmor Imperiale.** No claro, o fundo passa suavemente de Osso a Marfim. O Osso também forma a superfície contínua da leitura e dos controles. Mármore organiza os filtros e os preços do Terminal. Papel envelhecido apoia os dois contadores SCAR. A Tinta é a cor de texto. Divisórias ornamentais usam o filete `#C7BBA5`. Contornos e foco têm seus próprios tokens, com contraste para operação. O escuro conserva a paleta de carvão, ouro e laranja da consolidação inicial.
 
 **Tema.** O seletor apresenta **Claro**, **Escuro** e **Automático**. A preferência inicial é `auto`, com resolução por `prefers-color-scheme` e fallback claro. Nesse modo, mudanças do sistema atualizam a página aberta. As opções explícitas prevalecem até o usuário voltar ao modo automático. Ajuste também `color-scheme` para os controles nativos.
 
@@ -271,7 +276,7 @@ Use 0 px no jornal e nas imagens editoriais, 4 px em botões e campos e 8 px em 
 
 ## Motion & Micro-interaction
 
-Use 150 ms para mudanças de estado e 280 ms para a entrada da manchete e do rádio e o sublinhado das seções. A manchete e o rádio entram com deslocamento curto e permanecem legíveis durante a transição. Âncoras usam rolagem suave. Respeite `prefers-reduced-motion` para desativar a entrada animada e reduzir as transições e a rolagem a respostas imediatas. A Rádio do Império começa pausada.
+Use 150 ms para mudanças de estado e 280 ms para a entrada da manchete e o sublinhado das seções. O shell navega com foco no conteúdo principal e restaura posições do histórico sem animação. As âncoras do índice deixam o foco no título da seção. Respeite `prefers-reduced-motion` para desativar a entrada animada e reduzir as transições e a rolagem a respostas imediatas. Em uma visita nova, a Radio Imperialis fica minimizada e aguarda um comando para tocar.
 
 **Scrollbar.** Nos motores com pseudo-elementos WebKit, use trilho de 10 px e indicador arredondado com gradiente. No escuro, o gradiente recupera o laranja Bitcoin e o ouro fundacional. No claro, as duas tonalidades são escurecidas para distinguir o indicador do trilho. Use a barra fina com as cores equivalentes quando o motor oferecer somente as propriedades padronizadas. Em cores forçadas, adote as cores do sistema.
 
@@ -292,7 +297,7 @@ Formate datas e números em pt-BR. Use datas completas no artigo, hora local nos
 - **Faixa Bitcoin.** Módulos rotulados para preço BTC/USD, taxa em sat/vB, altura do bloco e próximo halving. Exiba origem e atualização quando houver fonte. Sem fonte integrada, use estado indisponível em produção e exemplos rotulados no protótipo.
 - **Painel e notificações.** Cada linha traz publicação ou evento, data e status. Indique “Não lida” em texto e permita “Marcar como lida”. O atalho global aponta para Conta ou, se implementada, abre a central usando o mesmo serviço. Um contador baseado na lista disponível mede apenas as notificações retornadas. Anuncie na região de status alterações iniciadas pelo usuário, sem reler a lista inteira.
 - **Avisos e estados vazios.** Use texto e ícone semântico em sucesso, aviso, erro e informação. Diferencie lista vazia, carregamento e indisponibilidade. Apresente ação compatível com o estado, como “Limpar filtros”, “Ver notícias” ou “Tentar novamente”.
-- **Rádio do Império.** Preserve o acionador e o player com faixa, reprodução e pausa, anterior, próxima e volume. Atribua nomes acessíveis aos botões conforme o estado. Use a superfície operacional e mantenha a leitura e os controles da página desobstruídos.
+- **Radio Imperialis.** Minimizada, mostra o acesso e o estado da reprodução. Compacta, reúne faixa, reprodução, pausa, anterior, próxima e volume. Expandida, apresenta estação, posição, modo aleatório e créditos. Escape alterna para o próximo estado recolhido e devolve o foco ao seu controle. O espaço reservado no fim da página acompanha a altura do painel.
 
 ## Do's and Don'ts
 
@@ -314,7 +319,7 @@ Abra com **Notícias**, busca, filtros temáticos e ordenação. Abaixo, destaqu
 
 ### 3. Leitor editorial · `post.html?slug=<slug>`
 
-A abertura traz categoria, título, linha fina, data, autoria vinculada quando houver perfil e tempo de leitura quando disponível. Renderize o artigo Markdown convertido em HTML em coluna única, com estilos para subtítulos, links, listas, referências, figuras, citações, tabelas e código. Permita rolagem localizada em tabelas e código largos, com acesso por teclado quando houver conteúdo fora da área visível. Preserve compartilhamento via X, WhatsApp, Telegram e cópia de link, além de anterior/próximo e retorno ao acervo. Nas notícias com conteúdo publicado, mostre “Gerar link rastreável” para quem entrou na conta e indique como entrar para visitantes. Se o slug faltar ou não resolver, mostre retorno a Notícias. Se a publicação estiver marcada `_missing`, informe a indisponibilidade do texto e omita o rastreamento.
+A abertura traz categoria, título, linha fina, data, autoria vinculada quando houver perfil e tempo de leitura quando disponível. Renderize o artigo Markdown convertido em HTML em coluna única de tom uniforme, com estilos para subtítulos, links, listas, referências, figuras, citações, tabelas e código. A barra superior mede a parte do artigo que já passou pela área visível. O índice usa títulos de nível 2 e 3, com links para âncoras. Três tamanhos de texto afetam a leitura e são persistidos entre artigos. Permita rolagem localizada em tabelas e código largos, com acesso por teclado quando houver conteúdo fora da área visível. Preserve compartilhamento via X, WhatsApp, Telegram e cópia de link, além de anterior/próximo e retorno ao acervo. Nas notícias com conteúdo publicado, mostre “Gerar link rastreável” para quem entrou na conta e indique como entrar para visitantes. Se o slug faltar ou não resolver, mostre retorno a Notícias. Se a publicação estiver marcada `_missing`, informe a indisponibilidade do texto e omita o rastreamento.
 
 ### 4. Identidade criptográfica · `conta.html`, visitante
 
@@ -322,7 +327,7 @@ Coloque **Entrar** primeiro na leitura e **Criar conta** como alternativa clara,
 
 ### 5. Dashboard pessoal · `conta.html`, autenticado
 
-Identifique a seção como **Minha conta**. Coloque **Atualizar** e **Sair** em local previsível e liste **Meus compartilhamentos** e **Notificações** em blocos independentes. Cada link mostra a publicação, as visualizações diretas, o total da cadeia e o vínculo com o link pai quando existente. Use a lista de avisos como histórico disponível, com data, link relacionado e estado de leitura. Dados de identidade adicionais dependem de informação já disponível à sessão. Mantenha os estados carregando, vazio, erro parcial e sessão expirada. Em `401`, libere a interface de entrada e informe “Sua sessão expirou. Entre novamente”. Empilhe os dois blocos no compacto, com o resumo de links antes das notificações.
+Identifique a seção como **Minha conta**. Coloque **Atualizar** e **Sair** em local previsível e liste **Meus compartilhamentos** e **Notificações** em blocos independentes. Cada link mostra a publicação e dois cartões numéricos com rótulos próprios, Visualizações diretas e Total da cadeia. O vínculo com o link pai aparece quando disponível. Use a lista de avisos como histórico disponível, com data, link relacionado e estado de leitura. Dados de identidade adicionais dependem de informação já disponível à sessão. Mantenha os estados carregando, vazio, erro parcial e sessão expirada. Em `401`, libere a interface de entrada e informe “Sua sessão expirou. Entre novamente”. Empilhe os dois blocos no compacto, com o resumo de links antes das notificações.
 
 ### 6. Curia Imperialis · painel editorial em protótipo
 
@@ -340,11 +345,11 @@ Adote **WCAG 2.2 AA**. Garanta contraste mínimo de **4,5:1** para texto comum, 
 
 ## Contratos preservados e integração Vite
 
-**Base registrada.** O frontend Vite multipágina parte de `258fe1c`. Os 12 pontos de entrada originais, o `base: './'` e os proxies REST foram preservados. Biblioteca e Curia elevam o total a 14 páginas. Os partials de HTML expandem seletor de seções, catálogo, Terminal e rodapé no desenvolvimento e no build. Os tokens, a capa e as páginas internas são definidos em `design-system.css`, `edition.css` e `style.css`. [Configuração Vite](vite.config.js)
+**Base registrada.** Marmor et Sonus parte de `5e1175d`, que consolidou o frontend sobre `258fe1c`. Os 12 pontos de entrada originais, o `base: './'` e os proxies REST foram preservados. Biblioteca e Curia elevam o total a 14 páginas. Os partials de HTML expandem seletor de seções, catálogo, Terminal, rodapé e o shell da rádio no desenvolvimento e no build. O Application Shell persiste no documento e troca as regiões de página. Os tokens, a capa, as páginas internas e o player usam as folhas compartilhadas de `src/assets/css`. [Arquitetura e limitações](docs/marmor-et-sonus.md) [Configuração Vite](vite.config.js)
 
 **Vínculos do DOM.** Ao mover ou renomear elementos, preserve os contratos dos scripts ou atualize marcação e seletores no mesmo passo. Incluem `.site-nav`, `.section-toggle`, `.section-links`, `data-page`, `data-search`, `data-sort`, `data-tag`, `data-featured*`, `data-latest-list`, `data-cards-grid`, `data-pagination`, `data-post-*`, `data-share-bar`, `data-tracked-sharing`, controles `data-radio-*` e IDs de conta como `register-form`, `login-form`, `mnemonic-result`, `new-mnemonic`, `account-guest`, `account-member`, `share-list` e `notification-list`. Garanta que o CSS respeite o atributo `hidden`.
 
-**URLs e dados.** Preserve `post.html?slug=...`, `autor.html?slug=...` e o link rastreável `post.html?slug=...&scar=...`. Nas listas, mantenha `q`, `tag`, `sort` e `page`, aceitando `new`, `old` e `popular` na ordenação, inclusive em links carregados diretamente. Preserve a pipeline `src/content/posts.json` + `src/content/posts/<slug>.md` → `scripts/build-posts.mjs` → `/content/posts.compiled.json`, chamada em `predev` e `prebuild`. O cliente consulta `/api/posts` primeiro e recorre ao catálogo estático em falha ou resposta incompatível. Nas listagens, a última cópia da sessão é usada se as duas fontes falharem. A interface identifica a origem de contingência e oferece nova tentativa na indisponibilidade. Preserve o envelope `{ posts: [...] }`, `contentHtml`, `_missing` e os metadados consumidos. As referências a autores usam `/content/authors.json`. A rádio usa `/content/radio.json` e `imperivm_radio_state_v1`. [Código do frontend](src/)
+**URLs e dados.** Preserve `post.html?slug=...`, `autor.html?slug=...` e o link rastreável `post.html?slug=...&scar=...`. Nas listas, mantenha `q`, `tag`, `sort` e `page`, aceitando `new`, `old` e `popular` na ordenação, inclusive em links carregados diretamente. Preserve a pipeline `src/content/posts.json` + `src/content/posts/<slug>.md` → `scripts/build-posts.mjs` → `/content/posts.compiled.json`, chamada em `predev` e `prebuild`. O cliente consulta `/api/posts` primeiro e recorre ao catálogo estático em falha ou resposta incompatível. Nas listagens, a última cópia da sessão é usada se as duas fontes falharem. A interface identifica a origem de contingência e oferece nova tentativa na indisponibilidade. Preserve o envelope `{ posts: [...] }`, `contentHtml`, `_missing` e os metadados consumidos. As referências a autores usam `/content/authors.json`. A rádio usa `/content/radio.json`, preserva preferências em `imperivm_radio_state_v1` e usa a sessão da aba para decidir se deve tentar retomar após uma recarga. A continuidade entre páginas acontece no elemento de áudio persistente. [Código do frontend](src/)
 
 **REST.** Preserve caminhos, métodos, payloads, retornos e o cabeçalho `Authorization: Bearer <token>` nas operações autenticadas. Continue consumindo as rotas públicas relativas ao portal.
 
@@ -361,7 +366,7 @@ Cada serviço expõe `GET /health`. Rotas `/internal/*` pertencem à comunicaç�
 
 ## Uso no Google Stitch
 
-Importe este arquivo como sistema de design no projeto Stitch. O YAML declara a versão `alpha` do formato do Google. **v1.1** é a versão do sistema visual do Imperivm Bitcoin. Use as seis telas como referências para adaptar HTML, CSS e componentes ao Vite. Compartilhe com o protótipo somente a especificação e material de demonstração. [Formato DESIGN.md](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md) · [Importação no Stitch](https://blog.google/innovation-and-ai/models-and-research/google-labs/stitch-design-md/)
+Importe este arquivo como sistema de design no projeto Stitch. O YAML declara a versão `alpha` do formato do Google. **v1.2** é a versão do sistema visual do Imperivm Bitcoin. Use as seis telas como referências para adaptar HTML, CSS e componentes ao Vite. Compartilhe com o protótipo somente a especificação e material de demonstração. [Formato DESIGN.md](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md) · [Importação no Stitch](https://blog.google/innovation-and-ai/models-and-research/google-labs/stitch-design-md/)
 
 Comece pela **Editio Diurna** em 1440 e 390 px. Compare **Classica** (estrutura de jornal), **Technica** (camada operacional) e **Mercurialis** (densidade informativa) sob a mesma arquitetura de informação. Use a estrutura da Classica como base, a Technica para instrumentos e conta, e a Mercurialis para organizar listas. Depois, derive as outras telas a partir dos mesmos componentes. Peça quadros em claro e escuro. Em protótipo estático, represente **Automático** como preferência que acompanha o sistema e mostre os acentos alternativos com ao menos uma amostra aplicada.
 
@@ -386,5 +391,5 @@ Target semantic HTML, CSS and vanilla JavaScript for Vite MPA.
 - [ ] **Catálogo e leitura.** Abrir a URL de uma consulta com os quatro parâmetros, aplicar e limpar filtros, paginar, consultar resultados vazios, abrir artigo e autoria por URL direta e navegar entre publicações. Parar o Editorial e verificar o fallback. Com ambas as fontes indisponíveis, verificar a mensagem de erro e a opção de repetir.
 - [ ] **Identidade.** Criar conta com 12 palavras, entrar, recarregar na mesma aba, sair e testar expiração. Migrar uma conta de teste de 22 palavras. Conferir que cadastro e login enviam prova criptográfica sem a frase nova e que a frase legada só é enviada no fluxo de migração.
 - [ ] **Compartilhamento e avisos.** Gerar link rastreável de notícia elegível, abrir em outro perfil, recarregar sem acrescentar nova visualização, gerar um link filho e verificar sua origem. Atualizar o dashboard, marcar aviso como lido e testar indisponibilidade isolada de cada painel. Ao interromper e restabelecer Notificações, conferir a entrega pendente sem aviso duplicado.
-- [ ] **Rádio e apresentação dos dados.** Conferir acionamento manual, reprodução, pausa, navegação e volume. Verificar que o player deixa as ações de página acessíveis. Identificar indisponibilidade de métricas sem fonte e rotular valores de demonstração.
+- [ ] **Rádio e apresentação dos dados.** Conferir acionamento manual, reprodução, pausa, navegação, histórico e volume. Verificar identidade do elemento de áudio e avanço da posição entre rotas. Verificar que o player deixa as ações de página acessíveis. Identificar indisponibilidade de métricas sem fonte e rotular valores de demonstração.
 - [ ] **Build e escopo.** Executar `npm run build` e `npm run preview` em `imperio-frontend`, abrir os pontos de entrada existentes e verificar os fluxos contra os serviços. Verificar importação, edição, prévia, persistência e exportação local na Curia.
