@@ -6,17 +6,16 @@
     <title>Minha conta — Imperivm Bitcoin</title>
     <script src="/assets/js/appearance.js"></script>
     <link rel="stylesheet" href="/assets/css/design-system.css" />
-    <link rel="stylesheet" href="/assets/css/style.css" />
-    <script type="module" src="./conta.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="site-nav">
-        <a class="nav-left" href="index.html">Imperivm Bitcoin</a>
+        <a class="nav-left" href="index.html"><img class="brand-emblem" src="/assets/img/logo.png" width="34" height="34" alt="" /> Imperivm Bitcoin</a>
         <div class="page-utilities">
           <a href="conta.html#notificacoes">Notificações</a>
           <a href="conta.html" aria-current="page">Conta</a>
+          <!-- radio-shortcut -->
           <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
         </div>
       </div>
@@ -72,7 +71,7 @@
             <p class="account-state" id="share-status" role="status"></p>
             <ul id="share-list" class="account-list"></ul>
           </section>
-          <section class="card account-form" id="notificacoes" aria-labelledby="notification-heading">
+          <section class="card account-form" id="notificacoes" aria-labelledby="notification-heading" tabindex="-1">
             <h2 id="notification-heading" tabindex="-1">Notificações</h2>
             <p class="account-state" id="notification-status" role="status"></p>
             <ul id="notification-list" class="account-list"></ul>
@@ -81,6 +80,5 @@
       </section>
     </main>
     <!-- site-footer -->
-    <script src="/assets/js/script.js" defer></script>
   </body>
 </html>

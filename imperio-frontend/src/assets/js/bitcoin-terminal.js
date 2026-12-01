@@ -1,11 +1,14 @@
-(() => {
-  const panel = document.querySelector("[data-network-panel]");
+const requestedAt = new Map();
+const loadErrors = new Set();
+
+export function mountBitcoinTerminal(root, signal) {
+  const panel = root.querySelector("[data-network-panel]");
   if (!panel) return;
 
   const wide = matchMedia("(min-width: 48rem)");
   const updateLayout = () => { panel.open = wide.matches; };
   updateLayout();
-  wide.addEventListener("change", updateLayout);
+  wide.addEventListener("change", updateLayout, { signal });
 
   const status = panel.querySelector("[data-network-status]");
   const source = panel.querySelector("[data-network-source]");
@@ -62,8 +65,6 @@
   const cacheKey = "imperivm.utxo.terminal.v1";
   const groups = Object.entries(lookup);
   const values = new Map();
-  const requestedAt = new Map();
-  const loadErrors = new Set();
   let refreshing = false;
 
   try {
@@ -115,7 +116,7 @@
     requestedAt.set(key, Date.now() + config.interval);
     try {
       const response = await fetch(provider + config.url, {
-        signal: AbortSignal.timeout(4500),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(4500)]),
         credentials: "omit",
         referrerPolicy: "no-referrer",
       });
@@ -125,17 +126,22 @@
       }
       if (!response.ok) throw new Error("O provedor está indisponível.");
       const decoded = await config.decode(response);
+      if (signal.aborted) return;
       if (!decoded.some(value => value !== null)) throw new Error("Sem indicadores disponíveis.");
       values.set(key, { values: decoded, checkedAt: Date.now() });
       loadErrors.delete(key);
     } catch {
+      if (signal.aborted) {
+        requestedAt.set(key, Date.now() + 1000);
+        return;
+      }
       loadErrors.add(key);
     }
     paint();
   }
 
   async function refresh() {
-    if (refreshing || document.hidden || !panel.open) return;
+    if (signal.aborted || refreshing || document.hidden || !panel.open) return;
     const pending = groups.filter(([key, config]) => {
       const now = Date.now();
       return now >= (requestedAt.get(key) ?? 0) && now - (values.get(key)?.checkedAt ?? 0) >= config.interval;
@@ -144,6 +150,7 @@
     refreshing = true;
     paint();
     await Promise.all(pending.map(fetchGroup));
+    if (signal.aborted) return;
     refreshing = false;
     try {
       localStorage.setItem(cacheKey, JSON.stringify(Object.fromEntries(values)));
@@ -154,8 +161,9 @@
   }
 
   panel.addEventListener("toggle", refresh);
-  document.addEventListener("visibilitychange", refresh);
-  setInterval(refresh, 5000);
+  document.addEventListener("visibilitychange", refresh, { signal });
+  const timer = setInterval(refresh, 5000);
+  signal.addEventListener("abort", () => clearInterval(timer), { once: true });
   paint();
   refresh();
-})();
+}

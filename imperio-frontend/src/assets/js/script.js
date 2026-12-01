@@ -1,3 +1,5 @@
+import { mountReadingTools } from "./reading.js";
+
 /* Imperivm Bitcoin — scripts base
  * - navegação móvel
  * - notícias (render via /content/posts.compiled.json)
@@ -23,7 +25,7 @@ function escapeHtml(s) {
     .replaceAll("'", "&#039;");
 }
 
-function safeDate(iso) {
+export function safeDate(iso) {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d;
 }
@@ -92,11 +94,16 @@ function getQueryParam(name) {
 /* =========================
  * Data loaders
  * ========================= */
-async function loadEditorialCatalogue() {
+function withTimeout(signal, ms) {
+  const timeout = AbortSignal.timeout(ms);
+  return signal ? AbortSignal.any([signal, timeout]) : timeout;
+}
+
+async function loadEditorialCatalogue(signal) {
   try {
     const editorial = await fetch("/api/posts", {
       cache: "no-store",
-      signal: AbortSignal.timeout(2000),
+      signal: withTimeout(signal, 2000),
     });
     if (editorial.ok) {
       const data = await editorial.json();
@@ -106,7 +113,8 @@ async function loadEditorialCatalogue() {
     // O catálogo do build mantém a leitura disponível durante uma falha do Editorial.
   }
 
-  const response = await fetch(POSTS_INDEX_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+  signal?.throwIfAborted();
+  const response = await fetch(POSTS_INDEX_URL, { cache: "no-store", signal: withTimeout(signal, 3000) });
   if (!response.ok) throw new Error("O catálogo editorial está indisponível.");
   const data = await response.json();
   if (!Array.isArray(data.posts)) throw new Error("O formato do catálogo é inválido.");
@@ -118,13 +126,13 @@ async function loadEditorialCatalogue() {
   };
 }
 
-async function loadCompiledPosts() {
-  return (await loadEditorialCatalogue()).posts;
+export async function loadCompiledPosts(signal) {
+  return (await loadEditorialCatalogue(signal)).posts;
 }
 
-async function loadAuthors() {
+export async function loadAuthors(signal) {
   try {
-    const res = await fetch(AUTHORS_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    const res = await fetch(AUTHORS_URL, { cache: "no-store", signal: withTimeout(signal, 3000) });
     if (!res.ok) return [];
     const data = await res.json();
     const arr = Array.isArray(data.authors) ? data.authors : [];
@@ -135,7 +143,7 @@ async function loadAuthors() {
   }
 }
 
-function resolveAuthor(post, authors) {
+export function resolveAuthor(post, authors) {
   const id = (post.authorId || "").trim();
   if (id && Array.isArray(authors)) {
     const found = authors.find((a) => a && a.id === id);
@@ -149,7 +157,7 @@ function resolveAuthor(post, authors) {
 /* =========================
  * Share bars (5.3)
  * ========================= */
-function renderShareBars(bars, { title, url }) {
+function renderShareBars(bars, { title, url }, signal) {
   if (!bars || !bars.length) return;
 
   const baseText = `Império BTC | ${title} — ${url}`;
@@ -172,12 +180,16 @@ function renderShareBars(bars, { title, url }) {
 
     const btn = bar.querySelector('[data-share="copy"]');
     if (!btn) return;
+    const label = btn.textContent;
+    let timer;
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
 
     btn.addEventListener("click", async () => {
       const ok = await copyToClipboard(url);
-      const old = btn.textContent;
+      if (signal.aborted) return;
       btn.textContent = ok ? "Link copiado" : "Falhou";
-      window.setTimeout(() => (btn.textContent = old || "Copiar link"), 1200);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => { btn.textContent = label; }, 1200);
     });
   });
 }
@@ -196,9 +208,9 @@ function computePrevNext(posts, slug) {
   return { prev, next };
 }
 
-function initTrackedSharing(post, bars) {
+function initTrackedSharing(post, bars, root, signal) {
   if (post.category !== "noticias" || post._missing) return;
-  const panel = document.querySelector("[data-tracked-sharing]");
+  const panel = root.querySelector("[data-tracked-sharing]");
   if (!panel) return;
   panel.hidden = false;
 
@@ -247,7 +259,7 @@ function initTrackedSharing(post, bars) {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ slug: post.slug, parentId: validParent }),
-        signal: AbortSignal.timeout(8000),
+        signal: withTimeout(signal, 8000),
       });
       if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
       if (response.status === 404) throw new Error("O link de origem ou a notícia não está disponível.");
@@ -256,12 +268,13 @@ function initTrackedSharing(post, bars) {
         throw new Error(problem?.detail || "Não foi possível gerar o link.");
       }
       const share = await response.json();
+      signal.throwIfAborted();
       const link = new URL("post.html", location.href);
       link.searchParams.set("slug", post.slug);
       link.searchParams.set("scar", share.id);
       input.value = link.href;
       input.hidden = false;
-      renderShareBars(bars, { title: post.title, url: link.href });
+      renderShareBars(bars, { title: post.title, url: link.href }, signal);
       message.textContent = "Link criado. Use os botões de compartilhamento ou copie o endereço.";
     } catch (error) {
       message.textContent = error.name === "TimeoutError" ? "O serviço demorou a responder. Tente novamente." : error.message;
@@ -271,8 +284,8 @@ function initTrackedSharing(post, bars) {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  const selector = document.querySelector("[data-section-selector]");
+function mountSections(root) {
+  const selector = root.querySelector("[data-section-selector]");
   if (!selector) return;
 
   const toggle = selector.querySelector(".section-toggle");
@@ -285,36 +298,34 @@ document.addEventListener("DOMContentLoaded", () => {
     toggle.setAttribute("aria-expanded", "false");
     toggle.focus();
   });
-});
+}
 
-(function initCatalogue() {
-  const section = document.body.dataset.page;
-  if (!["noticias", "analises", "debates", "mercado"].includes(section)) return;
+function mountCatalogue(root, signal, section) {
 
   const el = {
-    featured: document.querySelector("[data-featured]"),
-    featuredLink: document.querySelector("[data-featured-link]"),
-    featuredImg: document.querySelector("[data-featured-img]"),
-    featuredKicker: document.querySelector("[data-featured-kicker]"),
-    featuredTitle: document.querySelector("[data-featured-title]"),
-    featuredExcerpt: document.querySelector("[data-featured-excerpt]"),
-    featuredMeta: document.querySelector("[data-featured-meta]"),
-    latestList: document.querySelector("[data-latest-list]"),
-    cardsGrid: document.querySelector("[data-cards-grid]"),
-    pagination: document.querySelector("[data-pagination]"),
-    search: document.querySelector("[data-search]"),
-    sort: document.querySelector("[data-sort]"),
-    filters: document.querySelector("[data-filters]"),
-    tools: document.querySelector("[data-catalogue-tools]"),
-    results: document.querySelector("[data-catalogue-results]"),
-    summary: document.querySelector("[data-results-summary]"),
-    latestPanel: document.querySelector("[data-latest]"),
-    state: document.querySelector("[data-catalogue-state]"),
-    status: document.querySelector("[data-catalogue-status]"),
-    clear: document.querySelector("[data-clear-search]"),
-    retry: document.querySelector("[data-retry-search]"),
-    source: document.querySelector("[data-catalogue-source]"),
-    skeleton: document.querySelector("[data-catalogue-skeleton]"),
+    featured: root.querySelector("[data-featured]"),
+    featuredLink: root.querySelector("[data-featured-link]"),
+    featuredImg: root.querySelector("[data-featured-img]"),
+    featuredKicker: root.querySelector("[data-featured-kicker]"),
+    featuredTitle: root.querySelector("[data-featured-title]"),
+    featuredExcerpt: root.querySelector("[data-featured-excerpt]"),
+    featuredMeta: root.querySelector("[data-featured-meta]"),
+    latestList: root.querySelector("[data-latest-list]"),
+    cardsGrid: root.querySelector("[data-cards-grid]"),
+    pagination: root.querySelector("[data-pagination]"),
+    search: root.querySelector("[data-search]"),
+    sort: root.querySelector("[data-sort]"),
+    filters: root.querySelector("[data-filters]"),
+    tools: root.querySelector("[data-catalogue-tools]"),
+    results: root.querySelector("[data-catalogue-results]"),
+    summary: root.querySelector("[data-results-summary]"),
+    latestPanel: root.querySelector("[data-latest]"),
+    state: root.querySelector("[data-catalogue-state]"),
+    status: root.querySelector("[data-catalogue-status]"),
+    clear: root.querySelector("[data-clear-search]"),
+    retry: root.querySelector("[data-retry-search]"),
+    source: root.querySelector("[data-catalogue-source]"),
+    skeleton: root.querySelector("[data-catalogue-skeleton]"),
   };
 
   const PER_PAGE = 9;
@@ -434,7 +445,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const kicker = `${kind} · ${post.tags?.[0] || "Arquivo vivo"}`;
 
     if (el.featuredLink) el.featuredLink.href = `post.html?slug=${encodeURIComponent(post.slug)}`;
-    if (el.featuredImg) el.featuredImg.src = post.coverImage || DEFAULT_COVER;
+    if (el.featuredImg) {
+      el.featuredImg.src = post.coverImage || DEFAULT_COVER;
+      el.featuredImg.toggleAttribute("data-fallback-cover", !post.coverImage);
+    }
     if (el.featuredKicker) el.featuredKicker.textContent = kicker;
     if (el.featuredTitle) el.featuredTitle.textContent = post.title || "";
     if (el.featuredExcerpt) el.featuredExcerpt.textContent = post.excerpt || "";
@@ -559,7 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function update(state) {
-    history.replaceState(null, "", stateUrl(state));
+    history.replaceState(history.state, "", stateUrl(state));
+    document.dispatchEvent(new Event("imperivm:query"));
     render(state);
   }
 
@@ -595,9 +610,10 @@ document.addEventListener("DOMContentLoaded", () => {
     el.status.textContent = "Carregando publicações…";
 
     const [result, loadedAuthors] = await Promise.all([
-      loadEditorialCatalogue().catch(() => null),
-      loadAuthors(),
+      loadEditorialCatalogue(signal).catch(() => null),
+      loadAuthors(signal),
     ]);
+    if (signal.aborted) return;
     authors = loadedAuthors;
     catalogue = result || readCache();
     if (result) {
@@ -619,6 +635,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let timer;
+  signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
   const fromFilters = () => {
     clearTimeout(timer);
     update({
@@ -657,29 +674,27 @@ document.addEventListener("DOMContentLoaded", () => {
     loadCatalogue();
   });
   render(parseUrlState());
-  loadCatalogue();
-})();
+  return loadCatalogue();
+}
 
 /* =========================
  * Post: render + prev/next + share + author link
  * ========================= */
-(function initPostPage() {
-  const page = document.body?.dataset?.page;
-  if (page !== "post") return;
+function mountPost(root, signal) {
 
   const el = {
-    title: document.querySelector("[data-post-title]"),
-    excerpt: document.querySelector("[data-post-excerpt]"),
-    meta: document.querySelector("[data-post-meta]"),
-    kicker: document.querySelector("[data-post-kicker]"),
-    content: document.querySelector("[data-post-content]"),
+    title: root.querySelector("[data-post-title]"),
+    excerpt: root.querySelector("[data-post-excerpt]"),
+    meta: root.querySelector("[data-post-meta]"),
+    kicker: root.querySelector("[data-post-kicker]"),
+    content: root.querySelector("[data-post-content]"),
 
-    prevLink: document.querySelector("[data-post-prev]"),
-    prevTitle: document.querySelector("[data-post-prev-title]"),
-    nextLink: document.querySelector("[data-post-next]"),
-    nextTitle: document.querySelector("[data-post-next-title]"),
+    prevLink: root.querySelector("[data-post-prev]"),
+    prevTitle: root.querySelector("[data-post-prev-title]"),
+    nextLink: root.querySelector("[data-post-next]"),
+    nextTitle: root.querySelector("[data-post-next-title]"),
 
-    shareBars: Array.from(document.querySelectorAll("[data-share-bar]")),
+    shareBars: Array.from(root.querySelectorAll("[data-share-bar]")),
   };
 
   function setAdjacent(link, title, post) {
@@ -728,13 +743,15 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
     for (const area of scrollAreas) observer.observe(area);
+    signal.addEventListener("abort", () => observer.disconnect(), { once: true });
   }
 
-  (async () => {
+  return (async () => {
     const slug = getQueryParam("slug");
     if (!slug) throw new Error("O endereço da publicação está incompleto.");
 
-    const [posts, authors] = await Promise.all([loadCompiledPosts(), loadAuthors()]);
+    const [posts, authors] = await Promise.all([loadCompiledPosts(signal), loadAuthors(signal)]);
+    signal.throwIfAborted();
 
     const post = posts.find((p) => p.slug === slug);
     if (!post) throw new Error("A publicação não foi encontrada.");
@@ -780,7 +797,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el.content) {
       el.content.querySelectorAll("a").forEach((a) => {
         const href = a.getAttribute("href") || "";
-        if (/^https?:\/\//i.test(href)) {
+        if (/^https?:\/\//i.test(href) && a.origin !== location.origin) {
           a.setAttribute("target", "_blank");
           a.setAttribute("rel", "noopener noreferrer");
         }
@@ -788,17 +805,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (!post._missing) {
-      document.querySelector("[data-share-top]").hidden = false;
-      document.querySelector("[data-share-bottom]").hidden = false;
-      renderShareBars(el.shareBars, { title: post.title, url: window.location.href });
-      initTrackedSharing(post, el.shareBars);
+      mountReadingTools(root, el.content, signal);
+      root.querySelector("[data-share-top]").hidden = false;
+      root.querySelector("[data-share-bottom]").hidden = false;
+      renderShareBars(el.shareBars, { title: post.title, url: window.location.href }, signal);
+      initTrackedSharing(post, el.shareBars, root, signal);
     }
 
     const { prev, next } = computePrevNext(posts, slug);
     setAdjacent(el.prevLink, el.prevTitle, prev);
     setAdjacent(el.nextLink, el.nextTitle, next);
-    document.querySelector("[data-post-navigation]").hidden = !prev && !next;
+    root.querySelector("[data-post-navigation]").hidden = !prev && !next;
   })().catch((err) => {
+    if (signal.aborted) return;
     console.error(err);
     if (el.title) el.title.textContent = "Post indisponível";
     if (el.content) {
@@ -807,7 +826,7 @@ document.addEventListener("DOMContentLoaded", () => {
       `.trim();
     }
   });
-})();
+}
 
 /* =========================
  * Autor (MVP): autor.html?slug=...
@@ -819,23 +838,21 @@ document.addEventListener("DOMContentLoaded", () => {
  * - [data-author-count] opcional
  * - [data-author-posts] container (cards)
  * ========================= */
-(function initAutorPage() {
-  const page = document.body?.dataset?.page;
-  if (page !== "autor") return;
+function mountAutor(root, signal) {
 
   const el = {
-    name: document.querySelector("[data-author-name]"),
-    role: document.querySelector("[data-author-role]"),
-    bio: document.querySelector("[data-author-bio]"),
-    avatar: document.querySelector("[data-author-avatar]"),
+    name: root.querySelector("[data-author-name]"),
+    role: root.querySelector("[data-author-role]"),
+    bio: root.querySelector("[data-author-bio]"),
+    avatar: root.querySelector("[data-author-avatar]"),
 
     // links individuais (como no seu HTML)
-    linkX: document.querySelector("[data-author-x]"),
-    linkTg: document.querySelector("[data-author-tg]"),
-    linkSite: document.querySelector("[data-author-site]"),
+    linkX: root.querySelector("[data-author-x]"),
+    linkTg: root.querySelector("[data-author-tg]"),
+    linkSite: root.querySelector("[data-author-site]"),
 
-    count: document.querySelector("[data-author-count]"),
-    posts: document.querySelector("[data-author-posts]"),
+    count: root.querySelector("[data-author-count]"),
+    posts: root.querySelector("[data-author-posts]"),
   };
 
   function pickXHandle(links) {
@@ -892,7 +909,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return `
           <article class="card">
-            <a class="card-link" href="/post.html?slug=${encodeURIComponent(p.slug)}">
+            <a class="card-link" href="post.html?slug=${encodeURIComponent(p.slug)}">
               <div class="card-media">
                 <img src="${escapeHtml(img)}" alt="" loading="lazy">
                 <span class="badge">${escapeHtml(badge)}</span>
@@ -909,11 +926,12 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  (async () => {
+  return (async () => {
     const slug = getQueryParam("slug");
     if (!slug) throw new Error("Autor sem slug. Abra como autor.html?slug=...");
 
-    const [authors, posts] = await Promise.all([loadAuthors(), loadCompiledPosts()]);
+    const [authors, posts] = await Promise.all([loadAuthors(signal), loadCompiledPosts(signal)]);
+    signal.throwIfAborted();
 
     const author = authors.find((a) => a && a.slug === slug);
     if (!author) throw new Error(`Autor não encontrado: ${slug}`);
@@ -941,6 +959,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.title = `${author.name || "Autor"} — Imperivm Bitcoin`;
   })().catch((err) => {
+    if (signal.aborted) return;
     console.error(err);
     if (el.name) el.name.textContent = "Autor indisponível";
     if (el.bio) el.bio.textContent = "Não foi possível carregar este autor.";
@@ -951,4 +970,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (el.linkTg) el.linkTg.hidden = true;
     if (el.linkSite) el.linkSite.hidden = true;
   });
-})();
+}
+
+
+export function mountEditorial(root, signal) {
+  mountSections(root);
+  const section = root.dataset.route.replace(/\.html$/, "");
+  if (["noticias", "analises", "debates", "mercado"].includes(section)) return mountCatalogue(root, signal, section);
+  if (section === "post") return mountPost(root, signal);
+  if (section === "autor") return mountAutor(root, signal);
+}

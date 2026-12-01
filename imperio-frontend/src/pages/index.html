@@ -8,11 +8,6 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon/favicon-32x32.png" />
     <script src="/assets/js/appearance.js"></script>
     <link rel="stylesheet" href="/assets/css/design-system.css" />
-    <link rel="stylesheet" href="/assets/css/edition.css" />
-    <script src="/assets/js/script.js" defer></script>
-    <script src="/assets/js/edition.js" defer></script>
-    <script src="/assets/js/bitcoin-terminal.js" defer></script>
-    <script src="/assets/js/radio.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -30,7 +25,7 @@
                 <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
                 Buscar
               </summary>
-              <form action="noticias.html" role="search" aria-label="Buscar publicações">
+              <form action="noticias.html" data-route-search role="search" aria-label="Buscar publicações">
                 <label for="edition-query">Buscar publicações</label>
                 <div class="search-fields">
                   <input id="edition-query" name="q" type="search" required />
@@ -53,7 +48,7 @@
         <div class="masthead">
           <div class="masthead-rule" aria-hidden="true"><span></span></div>
           <div>
-            <h1><a href="index.html">Imperivm Bitcoin</a></h1>
+            <h1><a href="index.html"><img class="brand-emblem" src="/assets/img/logo.png" width="54" height="54" alt="" /> Imperivm Bitcoin</a></h1>
             <p lang="la">Veritas <span>·</span> Libertas <span>·</span> Proprietas</p>
           </div>
           <div class="masthead-rule" aria-hidden="true"><span></span></div>
@@ -63,44 +58,13 @@
           <!-- section-selector -->
           <div class="edition-nav-actions">
             <a href="#guia">Comece aqui</a>
-          <button type="button" class="radio-launch" data-radio-open aria-expanded="false" aria-controls="edition-radio">
+          <button type="button" class="radio-launch" data-radio-open aria-controls="radio-imperialis">
             <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><path d="M6 8a6 6 0 0 0 0 8m12-8a6 6 0 0 1 0 8M3 5a10 10 0 0 0 0 14M21 5a10 10 0 0 1 0 14"/><circle cx="12" cy="12" r="2"/></svg>
             Rádio do Império
           </button>
           </div>
         </nav>
 
-        <section class="radio-panel" id="edition-radio" aria-labelledby="radio-heading" data-radio-bar hidden>
-          <div class="radio-intro">
-            <h2 id="radio-heading" lang="la">Radio Imperialis</h2>
-            <label for="radio-station">Estação</label>
-            <select id="radio-station" data-radio-station disabled></select>
-            <p data-radio-station-description></p>
-          </div>
-          <div class="radio-player">
-            <p class="radio-track"><strong data-radio-track>Rádio desligada</strong></p>
-            <p data-radio-sub></p>
-            <p class="radio-state" data-radio-status role="status"></p>
-            <div class="radio-controls">
-              <button type="button" data-radio-prev disabled>Anterior</button>
-              <button type="button" data-radio-toggle disabled>Tocar</button>
-              <button type="button" data-radio-next disabled>Próxima</button>
-              <label><input type="checkbox" data-radio-shuffle /> Aleatório</label>
-            </div>
-            <div class="radio-sliders">
-              <label for="radio-position">Posição</label>
-              <input id="radio-position" type="range" min="0" max="0" step="1" value="0" data-radio-seek disabled />
-              <span data-radio-time aria-hidden="true">0:00</span>
-              <label for="radio-volume">Volume</label>
-              <input id="radio-volume" type="range" min="0" max="1" step="0.01" value="0.6" data-radio-volume />
-            </div>
-            <details class="radio-credits">
-              <summary>Licenças e créditos</summary>
-              <ul data-radio-credits></ul>
-            </details>
-          </div>
-        </section>
-        <audio data-radio-audio preload="none"></audio>
       </div>
     </header>
 

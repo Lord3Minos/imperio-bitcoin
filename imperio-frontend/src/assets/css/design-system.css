@@ -1,13 +1,16 @@
 /* DS-001 · superfícies, estados e acentos funcionais. */
 :root {
   color-scheme: light;
-  --color-canvas: #F2EFE8;
-  --color-surface: #FBF8F2;
-  --color-surface-muted: #E9E4DA;
-  --color-text: #1B1B20;
+  --color-canvas: #F5F1E8;
+  --color-canvas-edge: #F1EBDD;
+  --color-surface: var(--color-canvas);
+  --color-surface-muted: #E7E1D5;
+  --color-surface-deep: #DDD4C4;
+  --color-canvas-gradient: linear-gradient(145deg, var(--color-canvas) 18%, var(--color-canvas-edge) 95%);
+  --color-text: #1D1B22;
   --color-text-muted: #57504A;
-  --color-rule: #CFC6B6;
-  --color-control-border: #827967;
+  --color-rule: #C7BBA5;
+  --color-control-border: #716652;
   --color-focus: #174D93;
   --color-success: #245C3B;
   --color-warning: #6D4917;
@@ -15,7 +18,7 @@
   --color-info: #234D83;
   --color-on-accent: #FFFFFF;
   --color-scrim: #0B0B0D70;
-  --color-scroll-track: #E9E4DA;
+  --color-scroll-track: var(--color-surface-muted);
   --color-scroll-thumb: #936018;
   --color-scroll-highlight: #79601E;
   --accent-ouro-imperial: #6C4D14;
@@ -34,6 +37,8 @@
   --color-canvas: #121212;
   --color-surface: #101010;
   --color-surface-muted: #242424;
+  --color-surface-deep: var(--color-surface-muted);
+  --color-canvas-gradient: none;
   --color-text: #EDEDED;
   --color-text-muted: #CFCFCF;
   --color-rule: #41382E;
@@ -124,8 +129,18 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--color-canvas); color: var(--color-text); font: 1rem/1.55 var(--font-ui); transition: background-color var(--motion-state), color var(--motion-state); }
+html { scroll-behavior: smooth; scroll-padding-block-end: var(--radio-dock-space, 0px); }
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  padding-block-end: var(--radio-dock-space, 0px);
+  background-color: var(--color-canvas);
+  background-image: var(--color-canvas-gradient);
+  color: var(--color-text);
+  font: 1rem/1.55 var(--font-ui);
+  transition: background-color var(--motion-state), color var(--motion-state);
+}
+.brand-emblem { flex: none; width: 2rem; height: auto; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--color-rule); }
 @supports (scrollbar-color: auto) {
   :root { scrollbar-color: var(--color-scroll-thumb) var(--color-scroll-track); scrollbar-width: thin; }
 }
@@ -285,6 +300,9 @@ input[type="radio"], input[type="range"] { accent-color: var(--color-accent); }
 .network dl div { display: flex; justify-content: space-between; gap: .7rem; padding: .55rem 0; border-top: 1px solid var(--color-rule); }
 .network dt { font-size: .875rem; }
 .network dd { margin: 0; color: var(--color-text); font: .8125rem/1.6 var(--font-data); text-align: end; font-variant-numeric: tabular-nums; }
+.network .network-price { align-items: baseline; padding-inline: .4rem; background: var(--color-surface-muted); }
+.network .network-price dd { color: var(--color-accent); font-size: clamp(.85rem, 1.55vw, 1.05rem); font-weight: 700; }
+.network [data-metric="height"] { font-weight: 700; }
 .network-source { margin: .45rem 0 0; color: var(--color-text-muted); font-size: .75rem; }
 
 @media (max-width: 47.99rem) {

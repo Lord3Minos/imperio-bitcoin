@@ -1,7 +1,8 @@
-(() => {
-  "use strict";
+import { loadAuthors, loadCompiledPosts, resolveAuthor, safeDate } from "./script.js";
 
-  const search = document.querySelector(".edition-search");
+export function mountEdition(root, signal) {
+  const search = root.querySelector(".edition-search");
+  if (!search) return;
 
   search.addEventListener("toggle", () => {
     if (search.open) search.querySelector("input").focus();
@@ -15,11 +16,11 @@
 
   document.addEventListener("click", (event) => {
     if (!search.contains(event.target)) search.open = false;
-  });
+  }, { signal });
 
   const leadSlug = "celular-velho-cold-wallet";
-  const cover = document.querySelector("[data-cover]");
-  const highlights = document.querySelector("[data-highlights]");
+  const cover = root.querySelector("[data-cover]");
+  const highlights = root.querySelector("[data-highlights]");
   const status = cover.querySelector("[data-cover-status]");
   const highlightsStatus = highlights.querySelector("[data-highlights-status]");
   const selectedPosts = [
@@ -76,7 +77,7 @@
   }
 
   function showHighlights(posts, authors) {
-    const template = document.querySelector("[data-highlight-template]");
+    const template = root.querySelector("[data-highlight-template]");
     const items = posts.map((post) => {
       const item = template.content.cloneNode(true);
       const link = item.querySelector("[data-highlight-link]");
@@ -102,7 +103,8 @@
 
   async function loadEdition() {
     try {
-      const [posts, authors] = await Promise.all([loadCompiledPosts(), loadAuthors()]);
+      const [posts, authors] = await Promise.all([loadCompiledPosts(signal), loadAuthors(signal)]);
+      if (signal.aborted) return;
       const published = posts.filter(post => post?.slug && post.title);
       const bySlug = new Map(published.map(post => [post.slug, post]));
       const lead = bySlug.get(leadSlug) || published[0];
@@ -123,5 +125,5 @@
     }
   }
 
-  loadEdition();
-})();
+  return loadEdition();
+}

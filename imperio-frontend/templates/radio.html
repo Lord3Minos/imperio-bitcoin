@@ -1,0 +1,49 @@
+<section class="radio-shell" id="radio-imperialis" aria-labelledby="radio-heading" data-radio data-radio-mode="minimized" hidden>
+  <div class="radio-bar">
+    <h2 id="radio-heading" lang="la">Radio Imperialis</h2>
+    <button class="ui-button radio-summary" type="button" data-radio-show="compact" aria-controls="radio-details">
+      <span>Rádio</span>
+      <span class="radio-beacon" data-radio-beacon aria-hidden="true"></span>
+      <span class="sr-only">Imperialis, abrir controles. <span data-radio-playback-label>Em pausa</span></span>
+    </button>
+    <p class="radio-track" data-radio-track>Escolha uma estação</p>
+    <button type="button" class="ui-button ui-primary radio-play" data-radio-toggle>Tocar</button>
+    <button type="button" class="ui-button radio-mode" data-radio-show="expanded" aria-controls="radio-details">Expandir</button>
+    <button type="button" class="ui-button radio-mode" data-radio-show="compact" aria-controls="radio-details">Recolher</button>
+    <button type="button" class="ui-button radio-mode" data-radio-show="minimized" aria-controls="radio-details">Minimizar</button>
+  </div>
+  <div class="radio-details" id="radio-details">
+    <p class="radio-status" data-radio-status role="status"></p>
+    <div class="radio-compact">
+      <div class="radio-transport" role="group" aria-label="Faixas">
+        <button type="button" class="ui-button" data-radio-prev disabled>Anterior</button>
+        <button type="button" class="ui-button" data-radio-next disabled>Próxima</button>
+      </div>
+      <div class="radio-volume">
+        <label for="radio-volume">Volume</label>
+        <input id="radio-volume" type="range" min="0" max="1" step="0.01" value="0.6" data-radio-volume />
+      </div>
+    </div>
+    <div class="radio-expanded">
+      <div class="radio-stations">
+        <label for="radio-station">Estação</label>
+        <select id="radio-station" data-radio-station disabled></select>
+        <p class="radio-credit" data-radio-station-description></p>
+      </div>
+      <div class="radio-extras">
+        <p class="radio-credit" data-radio-sub></p>
+        <div class="radio-position" data-radio-position>
+          <label for="radio-position">Posição</label>
+          <input id="radio-position" type="range" min="0" max="0" step="1" value="0" data-radio-seek disabled />
+          <span data-radio-time aria-hidden="true">0:00</span>
+        </div>
+        <label class="radio-shuffle"><input type="checkbox" data-radio-shuffle /> Aleatório</label>
+        <details class="radio-credits">
+          <summary>Licenças e créditos</summary>
+          <ul data-radio-credits></ul>
+        </details>
+      </div>
+    </div>
+  </div>
+  <audio data-radio-audio preload="none"></audio>
+</section>

@@ -35,8 +35,8 @@
   apply();
   system.addEventListener("change", apply);
 
-  document.addEventListener("DOMContentLoaded", () => {
-    const panel = document.querySelector("[data-appearance]");
+  window.imperivmAppearance = (route, signal) => {
+    const panel = route.querySelector("[data-appearance]");
     if (!panel) return;
 
     const themeOptions = Object.entries(themes).map(([value, label]) =>
@@ -82,20 +82,20 @@
 
     document.addEventListener("click", (event) => {
       if (!panel.contains(event.target)) panel.open = false;
-    });
+    }, { signal });
 
     window.addEventListener("storage", (event) => {
       if (event.key !== null && event.key !== themeKey && event.key !== accentKey) return;
       readPreferences();
       apply();
       syncControls();
-    });
+    }, { signal });
 
     window.addEventListener("pageshow", (event) => {
       if (!event.persisted) return;
       readPreferences();
       apply();
       syncControls();
-    });
-  });
+    }, { signal });
+  };
 })();

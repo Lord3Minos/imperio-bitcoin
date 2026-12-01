@@ -29,10 +29,21 @@ module.exports = {
   transformIndexHtml: {
     order: "pre",
     handler(html, { filename }) {
-      return html.replace(/<!-- (section-selector|catalogue|bitcoin-terminal|site-footer) -->/g, (_, partial) => {
-        if (partial === "section-selector") return sectionSelector(basename(filename));
-        return readFileSync(resolve(__dirname, "../templates", partial + ".html"), "utf8").trim();
-      });
+      const page = basename(filename);
+      const readPartial = partial => readFileSync(resolve(__dirname, "../templates", partial + ".html"), "utf8").trim();
+      return html.replace(/<!-- (section-selector|catalogue|bitcoin-terminal|site-footer|radio-shortcut) -->/g, (_, partial) => {
+        if (partial === "section-selector") return sectionSelector(page);
+        return readPartial(partial);
+      })
+        .replace("</head>", [
+          '    <link rel="stylesheet" href="/assets/css/style.css" />',
+          '    <link rel="stylesheet" href="/assets/css/edition.css" />',
+          '    <link rel="stylesheet" href="/assets/css/radio.css" />',
+          '  </head>',
+        ].join("\n"))
+        .replace(/(<body[^>]*>)([\s\S]*)(<\/body>)/i, (_, start, body, end) => (
+          `${start}\n    <div data-route="${page}">${body}  </div>\n    ${readPartial("radio")}\n    <p class="sr-only" data-route-status role="status"></p>\n    <script type="module" src="./app.js"></script>\n  ${end}`
+        ));
     },
   },
 };

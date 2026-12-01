@@ -1,0 +1,88 @@
+.radio-shell {
+  position: fixed;
+  z-index: 15;
+  inset-inline-end: max(.75rem, env(safe-area-inset-right));
+  inset-block-end: max(.75rem, env(safe-area-inset-bottom));
+  width: min(30rem, calc(100% - 1.5rem));
+  max-block-size: min(72dvh, 38rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-control-border);
+  border-radius: .6rem;
+  padding: .7rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 .3rem 1.2rem #0b0b0d32;
+  font-size: .875rem;
+}
+.radio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+}
+.radio-bar h2 {
+  flex-basis: 100%;
+  margin: .12rem 0 .2rem;
+  color: var(--color-signature);
+  font: 1.15rem/1.2 var(--font-terminal);
+}
+.radio-track {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding-inline-end: .35rem;
+  font: 650 1.08rem/1.2 var(--font-editorial);
+  overflow-wrap: anywhere;
+}
+.radio-play, .radio-mode { min-width: 2.75rem; }
+.radio-summary { display: none; }
+.radio-summary:focus-visible { outline-offset: -3px; }
+.radio-beacon {
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.radio-beacon[data-playing="true"] { border-color: var(--color-success); background: var(--color-success); }
+.radio-shell[data-radio-mode="minimized"] { width: auto; padding: 0; }
+.radio-shell[data-radio-mode="minimized"] .radio-summary { display: inline-flex; gap: .45rem; border: 0; }
+.radio-shell[data-radio-mode="minimized"] .radio-bar h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.radio-shell[data-radio-mode="minimized"] :is(.radio-details, .radio-track, .radio-play, .radio-mode),
+.radio-shell[data-radio-mode="compact"] :is(.radio-expanded, .radio-mode[data-radio-show="compact"]),
+.radio-shell[data-radio-mode="expanded"] .radio-mode[data-radio-show="expanded"] { display: none; }
+
+.radio-compact, .radio-transport, .radio-volume, .radio-position {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.radio-compact { justify-content: space-between; gap: .45rem 1rem; margin-block-start: .4rem; }
+.radio-volume input, .radio-position input { width: min(6.5rem, 100%); margin: 0; }
+.radio-status:not(:empty) { margin: .35rem 0; color: var(--color-text-muted); }
+.radio-expanded {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: .55rem 1rem;
+  border-top: 1px solid var(--color-rule);
+  margin-top: .55rem;
+  padding-top: .55rem;
+}
+.radio-stations select { display: block; width: 100%; margin-top: .25rem; }
+.radio-credit { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.radio-position span { font: .75rem/1.4 var(--font-data); }
+.radio-shuffle { display: flex; gap: .35rem; align-items: center; min-height: 2.75rem; }
+.radio-shuffle input { margin: 0; accent-color: var(--color-accent); }
+.radio-credits summary { width: fit-content; min-height: 2.75rem; align-content: center; }
+.radio-credits ul { margin: .2rem 0; padding-inline-start: 1.2rem; }
+
+@media (max-width: 32rem) {
+  .radio-track { flex-basis: 100%; }
+  .radio-expanded { grid-template-columns: minmax(0, 1fr); }
+}

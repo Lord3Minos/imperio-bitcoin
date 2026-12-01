@@ -28,17 +28,17 @@
     <!-- CSS -->
     <script src="/assets/js/appearance.js"></script>
     <link rel="stylesheet" href="/assets/css/design-system.css" />
-    <link rel="stylesheet" href="/assets/css/style.css" />
   </head>
 
   <body data-page="post">
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="site-nav">
-        <a class="nav-left" href="index.html">Imperivm Bitcoin</a>
+        <a class="nav-left" href="index.html"><img class="brand-emblem" src="/assets/img/logo.png" width="34" height="34" alt="" /> Imperivm Bitcoin</a>
         <div class="page-utilities">
           <a href="conta.html#notificacoes">Notificações</a>
           <a href="conta.html">Conta</a>
+          <!-- radio-shortcut -->
           <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
         </div>
       </div>
@@ -48,6 +48,7 @@
     </header>
 
     <main id="conteudo" tabindex="-1" class="section post-shell">
+      <progress class="reading-progress" data-reading-progress max="100" value="0" aria-label="Progresso de leitura" hidden></progress>
       <header class="post-head">
         <p class="post-kicker" data-post-kicker>Arquivo vivo</p>
         <h1 class="post-title" data-post-title>Carregando…</h1>
@@ -59,6 +60,21 @@
 
       <div class="post-actions" aria-label="Compartilhar publicação" role="group" data-share-top hidden>
         <div class="share-bar" data-share-bar></div>
+      </div>
+
+      <div class="reading-tools" data-reading-tools hidden>
+        <details class="reading-index" data-reading-index hidden>
+          <summary>Nesta publicação</summary>
+          <ul></ul>
+        </details>
+        <label class="reading-size">
+          Tamanho do texto
+          <select data-reading-size>
+            <option value="standard">Padrão</option>
+            <option value="large">Ampliado</option>
+            <option value="largest">Maior</option>
+          </select>
+        </label>
       </div>
 
       <article class="post-paper">
@@ -95,6 +111,5 @@
 
     <!-- site-footer -->
 
-    <script src="/assets/js/script.js" defer></script>
   </body>
 </html>
