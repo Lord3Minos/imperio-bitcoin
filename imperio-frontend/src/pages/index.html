@@ -1,169 +1,188 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Imperivm Bitcoin — Notícias, análises e conteúdo exclusivo sobre Bitcoin e soberania financeira."
-    />
-    <title>Imperivm Bitcoin — Home</title>
-
-    <!-- Favicons -->
-    <link rel="icon" type="image/x-icon" href="/assets/img/favicon/favicon.ico" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon/favicon-32x32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicon/apple-touch-icon.png" />
-
-    <!-- Roboto -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet" />
-
-    <!-- CSS -->
-    <link rel="stylesheet" href="/assets/css/style.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Editio Diurna, a primeira página do Imperivm Bitcoin. Análises, notícias e guias sobre Bitcoin." />
+    <title>Editio Diurna — Imperivm Bitcoin</title>
+    <link rel="icon" type="image/png" href="/assets/img/favicon/favicon-32x32.png" />
+    <script src="/assets/js/appearance.js"></script>
+    <link rel="stylesheet" href="/assets/css/design-system.css" />
+    <link rel="stylesheet" href="/assets/css/edition.css" />
+    <script src="/assets/js/script.js" defer></script>
+    <script src="/assets/js/edition.js" defer></script>
+    <script src="/assets/js/bitcoin-terminal.js" defer></script>
+    <script src="/assets/js/radio.js" defer></script>
   </head>
-
   <body>
-    <header>
-      <nav class="site-nav" aria-label="Navegação principal">
-        <div class="nav-left">
-          <img
-            src="/assets/img/logo.png"
-            alt="Logo Imperivm Bitcoin"
-            class="logo"
-            loading="lazy"
-            width="44"
-            height="44"
-          />
-          <h1>Imperivm Bitcoin</h1>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+    <header class="edition-header">
+      <div class="edition-wrap">
+        <div class="utility-bar">
+          <p class="edition-dateline">
+            <time datetime="2026-11-30">Segunda-feira, 30 de novembro de 2026</time>
+            <span>Edição nº 001</span>
+          </p>
+          <div class="utility-controls">
+            <details class="edition-search">
+              <summary>
+                <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+                Buscar
+              </summary>
+              <form action="noticias.html" role="search" aria-label="Buscar publicações">
+                <label for="edition-query">Buscar publicações</label>
+                <div class="search-fields">
+                  <input id="edition-query" name="q" type="search" required />
+                  <button type="submit">Buscar</button>
+                </div>
+              </form>
+            </details>
+            <a href="conta.html#notificacoes">
+              <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0v4l2 3H4l2-3zM10 20h4"/></svg>
+              Notificações
+            </a>
+            <a href="conta.html">
+              <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 5 0 0 1 14 0v2"/></svg>
+              Conta
+            </a>
+            <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
+          </div>
         </div>
 
-        <button
-          class="nav-toggle"
-          aria-controls="nav-menu"
-          aria-expanded="false"
-          type="button"
-        >
-          <span class="sr-only">Abrir menu</span>
-          &#9776;
-        </button>
+        <div class="masthead">
+          <div class="masthead-rule" aria-hidden="true"><span></span></div>
+          <div>
+            <h1><a href="index.html">Imperivm Bitcoin</a></h1>
+            <p lang="la">Veritas <span>·</span> Libertas <span>·</span> Proprietas</p>
+          </div>
+          <div class="masthead-rule" aria-hidden="true"><span></span></div>
+        </div>
 
-        <ul class="nav-menu" id="nav-menu">
-          <li><a href="index.html" class="active" aria-current="page">Início</a></li>
-          <li><a href="noticias.html">Notícias</a></li>
-          <li><a href="debates.html">Debates</a></li>
-          <li><a href="analises.html">Análises Técnicas</a></li>
-          <li><a href="mercado.html">Mercado</a></li>
-          <li><a href="comunidade.html">Comunidade</a></li>
-          <li><a href="exclusivo.html">Conteúdo Exclusivo</a></li>
-          <li><a href="conta.html">Conta</a></li>
-        </ul>
-      </nav>
+        <nav class="editorial-nav" aria-label="Navegação editorial">
+          <!-- section-selector -->
+          <div class="edition-nav-actions">
+            <a href="#guia">Comece aqui</a>
+          <button type="button" class="radio-launch" data-radio-open aria-expanded="false" aria-controls="edition-radio">
+            <svg viewBox="0 0 24 24" class="ui-icon" aria-hidden="true"><path d="M6 8a6 6 0 0 0 0 8m12-8a6 6 0 0 1 0 8M3 5a10 10 0 0 0 0 14M21 5a10 10 0 0 1 0 14"/><circle cx="12" cy="12" r="2"/></svg>
+            Rádio do Império
+          </button>
+          </div>
+        </nav>
+
+        <section class="radio-panel" id="edition-radio" aria-labelledby="radio-heading" data-radio-bar hidden>
+          <div class="radio-intro">
+            <h2 id="radio-heading" lang="la">Radio Imperialis</h2>
+            <label for="radio-station">Estação</label>
+            <select id="radio-station" data-radio-station disabled></select>
+            <p data-radio-station-description></p>
+          </div>
+          <div class="radio-player">
+            <p class="radio-track"><strong data-radio-track>Rádio desligada</strong></p>
+            <p data-radio-sub></p>
+            <p class="radio-state" data-radio-status role="status"></p>
+            <div class="radio-controls">
+              <button type="button" data-radio-prev disabled>Anterior</button>
+              <button type="button" data-radio-toggle disabled>Tocar</button>
+              <button type="button" data-radio-next disabled>Próxima</button>
+              <label><input type="checkbox" data-radio-shuffle /> Aleatório</label>
+            </div>
+            <div class="radio-sliders">
+              <label for="radio-position">Posição</label>
+              <input id="radio-position" type="range" min="0" max="0" step="1" value="0" data-radio-seek disabled />
+              <span data-radio-time aria-hidden="true">0:00</span>
+              <label for="radio-volume">Volume</label>
+              <input id="radio-volume" type="range" min="0" max="1" step="0.01" value="0.6" data-radio-volume />
+            </div>
+            <details class="radio-credits">
+              <summary>Licenças e créditos</summary>
+              <ul data-radio-credits></ul>
+            </details>
+          </div>
+        </section>
+        <audio data-radio-audio preload="none"></audio>
+      </div>
     </header>
 
-    <!-- HERO / BOAS-VINDAS -->
-    <section class="hero" aria-label="Boas-vindas">
-      <div class="hero-content">
-        <p class="hero-eyebrow">Acesso reservado</p>
-
-        <h2 class="hero-title">Conteúdo <strong>Exclusivo</strong></h2>
-
-        <p class="hero-subtitle">
-          Informação estratégica, análises profundas e soberania financeira ao
-          alcance de um clique.
-        </p>
-
-        <div class="hero-actions">
-          <a href="exclusivo.html" class="hero-cta">Acessar conteúdo</a>
-          <button class="radio-cta" type="button" data-radio-open>
-            ▶ Iniciar Rádio do Império
-          </button>
-          <p class="radio-hint">(A rádio começa desligada — você controla.)</p>
-        </div>
-      </div>
-    </section>
-
-    <main>
-      <div class="svg-separator reveal" aria-hidden="true">
-        <svg viewBox="0 0 1200 60" preserveAspectRatio="none">
-          <path d="M0,30 Q600,0 1200,30" class="draw-path"></path>
-        </svg>
+    <main class="edition-wrap edition-main" id="conteudo" tabindex="-1">
+      <div class="edition-name">
+        <h2 lang="la">Editio Diurna</h2>
+        <p>Primeira página</p>
       </div>
 
-      <section class="destaques reveal">
-        <h2>Destaques do Império</h2>
-        <p>
-          Notícias estratégicas, análises profundas e debates sobre Bitcoin,
-          soberania monetária e o futuro do capital.
-        </p>
-      </section>
+      <div class="front-page">
+        <section class="cover" aria-label="Manchete" aria-busy="true" data-cover>
+          <p class="edition-status" role="status" data-cover-status>Carregando manchete…</p>
+          <article class="cover-article" data-cover-article hidden>
+            <div class="cover-copy">
+              <p class="edition-label cover-label" data-cover-label></p>
+              <h3><a data-cover-link></a></h3>
+              <p class="cover-deck" data-cover-deck></p>
+              <div class="cover-byline">
+                <span data-cover-author></span>
+                <time data-cover-date></time>
+              </div>
+              <a class="edition-action" data-cover-action>Ler a análise</a>
+            </div>
+            <figure class="cover-figure" data-cover-figure>
+              <img src="/assets/img/arcos-e-blocos.svg" width="780" height="560"
+                alt="Três arcos ligam um dispositivo conectado, a assinatura offline e a rede Bitcoin." />
+              <figcaption>Preparação, assinatura offline e envio à rede Bitcoin. Ilustração adaptada da variante B do Stitch.</figcaption>
+            </figure>
+          </article>
+          <noscript><p><a href="noticias.html">Consultar o arquivo de notícias</a></p></noscript>
+        </section>
 
-      <section class="cards-grid reveal" aria-label="Destaques">
-        <article class="card">
-          <p class="card-kicker">Notícias</p>
-          <h3 class="card-title">Arquivo vivo: o que mudou hoje</h3>
-          <p class="card-excerpt">
-            Acompanhe as manchetes e atualizações do Império — sem anestesia.
-          </p>
-          <a class="card-link" href="noticias.html">Ver notícias →</a>
-        </article>
+        <section class="highlights" aria-labelledby="highlights-title" aria-busy="true" data-highlights>
+          <div class="section-bar">
+            <h2 id="highlights-title">Destaques da edição</h2>
+            <a href="noticias.html">Arquivo de notícias</a>
+          </div>
+          <p class="edition-status" role="status" data-highlights-status>Carregando publicações…</p>
+          <div class="highlights-grid" data-highlights-list>
+          <aside class="beginner" id="guia" aria-labelledby="guia-title" tabindex="-1">
+            <h2 id="guia-title">Novo no Bitcoin?</h2>
+            <p>Entenda quem controla os bitcoins, para que servem as chaves e como a rede confirma transações.</p>
+            <details class="beginner-guide">
+              <summary>Abrir guia rápido</summary>
+              <dl>
+                <dt>Bitcoin</dt>
+                <dd>Uma rede em que os participantes podem transferir e verificar bitcoins.</dd>
+                <dt>Chave privada</dt>
+                <dd>Permite autorizar o gasto dos bitcoins sob seu controle. Guarde-a em sigilo.</dd>
+                <dt>Autocustódia</dt>
+                <dd>Você guarda suas chaves e responde pela segurança das cópias de recuperação.</dd>
+              </dl>
+            </details>
+            <a class="beginner-library" href="biblioteca.html">Consultar a Biblioteca</a>
+          </aside>
+          </div>
+        </section>
 
-        <article class="card">
-          <p class="card-kicker">Análises</p>
-          <h3 class="card-title">Contexto, estratégia e leitura de ciclo</h3>
-          <p class="card-excerpt">
-            Quando o ruído aumenta, a análise tem que ficar mais fria.
-          </p>
-          <a class="card-link" href="analises.html">Ver análises →</a>
-        </article>
-
-        <article class="card">
-          <p class="card-kicker">Debates</p>
-          <h3 class="card-title">Perguntas fortes, confronto honesto</h3>
-          <p class="card-excerpt">
-            O objetivo é clareza — e não conforto.
-          </p>
-          <a class="card-link" href="debates.html">Ver debates →</a>
-        </article>
-      </section>
+        <!-- bitcoin-terminal -->
+      </div>
     </main>
 
-    <footer class="site-footer">
-      <p>&copy; 2025 Imperivm Bitcoin. Todos os direitos reservados.</p>
-      <nav aria-label="Links do rodapé">
-        <a href="privacidade.html">Privacidade</a>
-        <a href="contato.html">Contato</a>
-      </nav>
+    <footer class="edition-footer">
+      <div class="edition-wrap">
+        <p class="footer-mark">Imperivm Bitcoin</p>
+        <nav aria-label="Informações do portal">
+          <a href="biblioteca.html">Biblioteca</a>
+          <a href="comunidade.html">Comunidade</a>
+          <a href="exclusivo.html">Conteúdo exclusivo</a>
+          <a href="privacidade.html">Privacidade</a>
+          <a href="contato.html">Contato</a>
+        </nav>
+      </div>
     </footer>
 
-    <!-- Rádio (MVP): barra fixa + audio escondido -->
-    <div class="radio-bar" data-radio-bar hidden>
-      <div class="radio-left">
-        <span class="radio-badge">Rádio</span>
-        <div class="radio-meta">
-          <div class="radio-track" data-radio-track>Desligada</div>
-          <div class="radio-sub" data-radio-sub>Toque para iniciar</div>
-        </div>
-      </div>
-
-      <div class="radio-controls">
-        <button class="radio-btn" type="button" data-radio-prev aria-label="Faixa anterior">‹</button>
-        <button class="radio-btn radio-play" type="button" data-radio-toggle aria-label="Tocar/Pausar">▶</button>
-        <button class="radio-btn" type="button" data-radio-next aria-label="Próxima faixa">›</button>
-        <input
-          class="radio-volume"
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          value="0.6"
-          aria-label="Volume"
-          data-radio-volume
-        />
-      </div>
-    </div>
-    <audio data-radio-audio preload="none"></audio>
-
-    <script src="/assets/js/script.js" defer></script>
+    <template data-highlight-template>
+      <article class="highlight">
+        <p class="edition-label" data-highlight-label></p>
+        <h3><a data-highlight-link></a></h3>
+        <p class="highlight-deck" data-highlight-excerpt></p>
+        <div class="highlight-meta"><span data-highlight-author></span><time data-highlight-date></time></div>
+      </article>
+    </template>
   </body>
 </html>

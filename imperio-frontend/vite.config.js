@@ -1,4 +1,5 @@
 const { resolve } = require('node:path');
+const htmlPartials = require('./scripts/html-partials.cjs');
 
 const proxy = {
   '/api/auth': { target: process.env.CADASTRO_URL || 'http://127.0.0.1:8081' },
@@ -18,6 +19,7 @@ const proxy = {
 module.exports = {
   root: resolve(__dirname, 'src/pages'),
   base: './',
+  plugins: [htmlPartials],
   publicDir: resolve(__dirname, 'src'),
   server: { proxy },
   preview: { proxy },
@@ -38,6 +40,8 @@ module.exports = {
         post: resolve(__dirname, 'src/pages/post.html'),
         autor: resolve(__dirname, 'src/pages/autor.html'),
         conta: resolve(__dirname, 'src/pages/conta.html'),
+        curia: resolve(__dirname, 'src/pages/curia.html'),
+        biblioteca: resolve(__dirname, 'src/pages/biblioteca.html'),
 
         mercado: resolve(__dirname, 'src/pages/mercado.html'),
         comunidade: resolve(__dirname, 'src/pages/comunidade.html'),

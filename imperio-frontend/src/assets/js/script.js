@@ -1,7 +1,5 @@
 /* Imperivm Bitcoin — scripts base
- * - nav (shrink + mobile)
- * - reveal on scroll
- * - rádio MVP
+ * - navegação móvel
  * - notícias (render via /content/posts.compiled.json)
  * - post (render + share + anterior/próximo)
  * - autor (MVP: autor.html?slug=... + lista posts do autor)
@@ -11,7 +9,6 @@
 
 const POSTS_INDEX_URL = "/content/posts.compiled.json";
 const AUTHORS_URL = "/content/authors.json";
-const RADIO_URL = "/content/radio.json";
 const DEFAULT_COVER = "/assets/img/hero-imperivm.png";
 
 /* =========================
@@ -61,7 +58,8 @@ function timeAgo(iso) {
 function normalizedCategoryLabel(cat) {
   const c = (cat || "").toString().trim();
   if (!c) return "Arquivo vivo";
-  return c.charAt(0).toUpperCase() + c.slice(1);
+  return ({ noticias: "Notícia", analises: "Análise", debates: "Debate", mercado: "Mercado" })[c]
+    || c.charAt(0).toUpperCase() + c.slice(1);
 }
 
 async function copyToClipboard(text) {
@@ -94,7 +92,7 @@ function getQueryParam(name) {
 /* =========================
  * Data loaders
  * ========================= */
-async function loadCompiledPosts() {
+async function loadEditorialCatalogue() {
   try {
     const editorial = await fetch("/api/posts", {
       cache: "no-store",
@@ -102,20 +100,31 @@ async function loadCompiledPosts() {
     });
     if (editorial.ok) {
       const data = await editorial.json();
-      if (Array.isArray(data.posts)) return data.posts;
+      if (Array.isArray(data.posts)) return { posts: data.posts, source: "editorial", checkedAt: Date.now() };
     }
   } catch {
     // O catálogo do build mantém a leitura disponível durante uma falha do Editorial.
   }
-  const res = await fetch(POSTS_INDEX_URL, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Falha ao carregar posts.compiled.json (${res.status})`);
-  const data = await res.json();
-  return Array.isArray(data.posts) ? data.posts : [];
+
+  const response = await fetch(POSTS_INDEX_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+  if (!response.ok) throw new Error("O catálogo editorial está indisponível.");
+  const data = await response.json();
+  if (!Array.isArray(data.posts)) throw new Error("O formato do catálogo é inválido.");
+  return {
+    posts: data.posts,
+    source: "snapshot",
+    checkedAt: Date.now(),
+    modifiedAt: response.headers.get("Last-Modified"),
+  };
+}
+
+async function loadCompiledPosts() {
+  return (await loadEditorialCatalogue()).posts;
 }
 
 async function loadAuthors() {
   try {
-    const res = await fetch(AUTHORS_URL, { cache: "no-store" });
+    const res = await fetch(AUTHORS_URL, { cache: "no-store", signal: AbortSignal.timeout(3000) });
     if (!res.ok) return [];
     const data = await res.json();
     const arr = Array.isArray(data.authors) ? data.authors : [];
@@ -187,24 +196,6 @@ function computePrevNext(posts, slug) {
   return { prev, next };
 }
 
-/* =========================
- * Share-bar inferior (fallback)
- * - Ideal: seu post.html já tem 2 [data-share-bar]
- * - Só cria se existir apenas 1 e houver .post-actions
- * ========================= */
-function ensureBottomShareBar() {
-  const bars = document.querySelectorAll("[data-share-bar]");
-  if (bars.length >= 2) return;
-
-  const actions = document.querySelector(".post-actions--share") || document.querySelector(".post-actions");
-  if (!actions) return;
-
-  const bottom = document.createElement("div");
-  bottom.className = "share-bar share-bar-bottom";
-  bottom.setAttribute("data-share-bar", "");
-  actions.appendChild(bottom);
-}
-
 function initTrackedSharing(post, bars) {
   if (post.category !== "noticias" || post._missing) return;
   const panel = document.querySelector("[data-tracked-sharing]");
@@ -228,10 +219,19 @@ function initTrackedSharing(post, bars) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: post.slug, visitorId }),
+        signal: AbortSignal.timeout(8000),
       }).catch(() => {});
     } catch {
       // A leitura continua quando o navegador bloqueia o armazenamento local.
     }
+  }
+
+  let sessionToken;
+  try { sessionToken = sessionStorage.getItem("imperio.session"); } catch { /* sessão indisponível */ }
+  if (!sessionToken) {
+    button.hidden = true;
+    panel.querySelector("[data-share-account]").textContent = "Entre para gerar um link rastreável";
+    return;
   }
 
   button.addEventListener("click", async () => {
@@ -247,6 +247,7 @@ function initTrackedSharing(post, bars) {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ slug: post.slug, parentId: validParent }),
+        signal: AbortSignal.timeout(8000),
       });
       if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
       if (response.status === 404) throw new Error("O link de origem ou a notícia não está disponível.");
@@ -263,222 +264,32 @@ function initTrackedSharing(post, bars) {
       renderShareBars(bars, { title: post.title, url: link.href });
       message.textContent = "Link criado. Use os botões de compartilhamento ou copie o endereço.";
     } catch (error) {
-      message.textContent = error.message;
+      message.textContent = error.name === "TimeoutError" ? "O serviço demorou a responder. Tente novamente." : error.message;
     } finally {
       button.disabled = false;
     }
   });
 }
 
-/* =========================
- * Base: nav + reveal + rádio
- * ========================= */
 document.addEventListener("DOMContentLoaded", () => {
-  const nav = document.querySelector(".site-nav");
-  const toggle = document.querySelector(".nav-toggle");
-  const menu = document.querySelector(".nav-menu");
+  const selector = document.querySelector("[data-section-selector]");
+  if (!selector) return;
 
-  // NAV SHRINK AO SCROLL
-  if (nav) {
-    const onScroll = () => nav.classList.toggle("shrink", window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-  }
-
-  // TOGGLE MENU MOBILE
-  if (toggle && menu) {
-    toggle.addEventListener("click", () => {
-      const isOpen = menu.classList.toggle("active");
-      toggle.setAttribute("aria-expanded", String(isOpen));
-    });
-
-    menu.addEventListener("click", (e) => {
-      const t = e.target;
-      if (t && t.tagName === "A") {
-        menu.classList.remove("active");
-        toggle.setAttribute("aria-expanded", "false");
-      }
-    });
-  }
-
-  // REVEAL AO SCROLL
-  const reveals = document.querySelectorAll(".reveal");
-  if (reveals.length) {
-    const revealObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("active");
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.15 }
-    );
-    reveals.forEach((el) => revealObserver.observe(el));
-  }
-
-  /* =========================
-   * Rádio (MVP)
-   * ========================= */
-  const radioBar = document.querySelector("[data-radio-bar]");
-  const audio = document.querySelector("[data-radio-audio]");
-  const btnToggle = document.querySelector("[data-radio-toggle]");
-  const btnPrev = document.querySelector("[data-radio-prev]");
-  const btnNext = document.querySelector("[data-radio-next]");
-  const vol = document.querySelector("[data-radio-volume]");
-  const trackEl = document.querySelector("[data-radio-track]");
-  const subEl = document.querySelector("[data-radio-sub]");
-  const openCtas = document.querySelectorAll("[data-radio-open]");
-
-  // Se não tem rádio nessa página, apenas pula rádio (não aborta o resto)
-  if (!(radioBar && audio && btnToggle && trackEl && subEl)) return;
-
-  const STORAGE_KEY = "imperivm_radio_state_v1";
-
-  /** @type {{ tracks: Array<{title:string,artist?:string,src:string}> }} */
-  let playlist = {
-    tracks: [{ title: "Rádio do Império (placeholder)", artist: "Adicione faixas em /content/radio.json", src: "" }],
-  };
-
-  let index = 0;
-  let isReady = false;
-
-  const setUI = (state) => {
-    const t = playlist.tracks[index] || { title: "Rádio", artist: "Rádio do Império" };
-    trackEl.textContent = state === "playing" ? t.title : "Desligada";
-    subEl.textContent = state === "playing" ? (t.artist || "Rádio do Império") : "Toque para iniciar";
-    btnToggle.textContent = state === "playing" ? "❚❚" : "▶";
-    btnToggle.setAttribute("aria-label", state === "playing" ? "Pausar" : "Tocar");
-  };
-
-  const saveState = (playing) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ playing, index, volume: audio.volume }));
-    } catch {
-      // ignore
-    }
-  };
-
-  const loadState = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (typeof parsed.index === "number") index = parsed.index;
-      if (typeof parsed.volume === "number") audio.volume = parsed.volume;
-      if (vol) vol.value = String(audio.volume);
-      setUI("paused");
-    } catch {
-      // ignore
-    }
-  };
-
-  const ensurePlaylist = async () => {
-    if (isReady) return;
-    isReady = true;
-    try {
-      const res = await fetch(RADIO_URL, { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        if (json && Array.isArray(json.tracks) && json.tracks.length) {
-          playlist = json;
-          index = Math.min(index, playlist.tracks.length - 1);
-        }
-      }
-    } catch {
-      // ok
-    }
-  };
-
-  const loadTrack = () => {
-    const t = playlist.tracks[index];
-    if (t && t.src) audio.src = t.src;
-    setUI("paused");
-  };
-
-  const play = async () => {
-    await ensurePlaylist();
-    const t = playlist.tracks[index];
-    if (!t || !t.src) {
-      radioBar.hidden = false;
-      setUI("paused");
-      subEl.textContent = "Adicione faixas em /content/radio.json";
-      return;
-    }
-    loadTrack();
-    try {
-      await audio.play();
-      setUI("playing");
-      saveState(true);
-    } catch {
-      setUI("paused");
-      saveState(false);
-    }
-  };
-
-  const pause = () => {
-    audio.pause();
-    setUI("paused");
-    saveState(false);
-  };
-
-  const next = async () => {
-    await ensurePlaylist();
-    index = (index + 1) % playlist.tracks.length;
-    saveState(!audio.paused);
-    if (!audio.paused) return play();
-    loadTrack();
-  };
-
-  const prev = async () => {
-    await ensurePlaylist();
-    index = (index - 1 + playlist.tracks.length) % playlist.tracks.length;
-    saveState(!audio.paused);
-    if (!audio.paused) return play();
-    loadTrack();
-  };
-
-  openCtas.forEach((btn) =>
-    btn.addEventListener("click", async () => {
-      radioBar.hidden = false;
-      await play();
-    })
-  );
-
-  btnToggle.addEventListener("click", async () => {
-    radioBar.hidden = false;
-    if (audio.paused) await play();
-    else pause();
+  const toggle = selector.querySelector(".section-toggle");
+  selector.dataset.ready = "";
+  toggle.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") !== "true"));
   });
-
-  if (btnNext) btnNext.addEventListener("click", next);
-  if (btnPrev) btnPrev.addEventListener("click", prev);
-
-  if (vol) {
-    vol.addEventListener("input", () => {
-      audio.volume = Number(vol.value);
-      saveState(!audio.paused);
-    });
-  }
-
-  audio.addEventListener("ended", () => next());
-
-  audio.volume = 0.6;
-  if (vol) vol.value = String(audio.volume);
-  loadState();
-  setUI("paused");
+  selector.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || toggle.getAttribute("aria-expanded") !== "true") return;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  });
 });
 
-/* =========================
- * Notícias: render via JSON
- * ========================= */
-(function initNoticiasPage() {
-  const page = document.body?.dataset?.page;
-  if (page !== "noticias" && page !== "analises" && page !== "debates") return;
-  const CATEGORY =
-  page === "analises" ? "analises" :
-  page === "debates"  ? "debates"  :
-  "noticias";
+(function initCatalogue() {
+  const section = document.body.dataset.page;
+  if (!["noticias", "analises", "debates", "mercado"].includes(section)) return;
 
   const el = {
     featured: document.querySelector("[data-featured]"),
@@ -493,37 +304,42 @@ document.addEventListener("DOMContentLoaded", () => {
     pagination: document.querySelector("[data-pagination]"),
     search: document.querySelector("[data-search]"),
     sort: document.querySelector("[data-sort]"),
-    chips: Array.from(document.querySelectorAll("[data-tag]")),
+    filters: document.querySelector("[data-filters]"),
+    tools: document.querySelector("[data-catalogue-tools]"),
+    results: document.querySelector("[data-catalogue-results]"),
+    summary: document.querySelector("[data-results-summary]"),
+    latestPanel: document.querySelector("[data-latest]"),
+    state: document.querySelector("[data-catalogue-state]"),
+    status: document.querySelector("[data-catalogue-status]"),
+    clear: document.querySelector("[data-clear-search]"),
+    retry: document.querySelector("[data-retry-search]"),
+    source: document.querySelector("[data-catalogue-source]"),
+    skeleton: document.querySelector("[data-catalogue-skeleton]"),
   };
 
   const PER_PAGE = 9;
+  const cacheKey = "imperivm.catalogue.last";
+  const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  const categoryName = { noticias: "Notícia", analises: "Análise técnica", debates: "Debate", mercado: "Mercado" };
+  const marketTopics = new Set(["mercado", "macro", "etf", "liquidez", "ciclos"]);
+  const alphabet = new Intl.Collator("pt-BR");
+  const allTopics = el.filters.querySelector("[data-tag]");
+  let filterOptions = "";
+  let posts = [];
+  let authors = [];
+  let catalogue = null;
+  let loading = false;
 
   function parseUrlState() {
     const sp = new URLSearchParams(window.location.search);
+    const sort = sp.get("sort");
+    const pageNumber = Number(sp.get("page"));
     return {
       q: (sp.get("q") || "").trim(),
-      tag: (sp.get("tag") || "Todas").trim(),
-      sort: (sp.get("sort") || "new").trim(), // new | old | popular
-      page: Math.max(1, parseInt(sp.get("page") || "1", 10)),
+      tag: sp.get("tag")?.trim() || "Todas",
+      sort: ["old", "popular"].includes(sort) ? sort : "new",
+      page: Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1,
     };
-  }
-
-  function setUrlState(next) {
-    const sp = new URLSearchParams(window.location.search);
-    if (next.q) sp.set("q", next.q);
-    else sp.delete("q");
-
-    if (next.tag && next.tag !== "Todas") sp.set("tag", next.tag);
-    else sp.delete("tag");
-
-    if (next.sort && next.sort !== "new") sp.set("sort", next.sort);
-    else sp.delete("sort");
-
-    if (next.page && next.page !== 1) sp.set("page", String(next.page));
-    else sp.delete("page");
-
-    const url = `${window.location.pathname}?${sp.toString()}`.replace(/\?$/, "");
-    history.replaceState(null, "", url);
   }
 
   function sortPosts(items, sortMode) {
@@ -538,36 +354,84 @@ document.addEventListener("DOMContentLoaded", () => {
     return arr;
   }
 
+  function normalize(value) {
+    return String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+  }
+
+  function relatedToMarket(post) {
+    return post.category === "mercado" || (Array.isArray(post.tags) && post.tags.some(tag => marketTopics.has(normalize(tag))));
+  }
+
   function filterPosts(items, state) {
-    let out = items.filter((p) => p.category === CATEGORY);
+    const words = normalize(state.q).split(/\s+/).filter(Boolean);
+    const searchAllCategories = section === "noticias" && words.length > 0;
+    return items.filter(post => {
+      if (section === "mercado" && !relatedToMarket(post)) return false;
+      if (!searchAllCategories && section !== "mercado" && post.category !== section) return false;
+      if (!words.length) return true;
+      const tags = Array.isArray(post.tags) ? post.tags : [];
+      const author = resolveAuthor(post, authors);
+      const haystack = normalize([post.title, post.excerpt, author?.name, post.authorId,
+        post.category, categoryName[post.category], ...tags].join(" "));
+      return words.every(word => haystack.includes(word));
+    });
+  }
 
-    if (state.tag && state.tag !== "Todas") {
-      out = out.filter((p) => Array.isArray(p.tags) && p.tags.includes(state.tag));
-    }
+  function tagsOf(post) {
+    return Array.isArray(post.tags) ? post.tags : [];
+  }
 
-    if (state.q) {
-      const q = state.q.toLowerCase();
-      out = out.filter(
-        (p) =>
-          (p.title || "").toLowerCase().includes(q) ||
-          (p.excerpt || "").toLowerCase().includes(q) ||
-          (Array.isArray(p.tags) ? p.tags.join(" ").toLowerCase().includes(q) : false)
-      );
+  function updateTopics(items, selected) {
+    const tags = new Map();
+    for (const post of items) {
+      for (const tag of tagsOf(post)) {
+        const key = normalize(tag);
+        if (key && key !== "todas" && !tags.has(key)) tags.set(key, tag);
+      }
     }
-    return out;
+    const selectedKey = normalize(selected);
+    if (selectedKey !== "todas" && !tags.has(selectedKey)) tags.set(selectedKey, selected);
+    const options = [...tags.values()].sort(alphabet.compare);
+    const signature = JSON.stringify(options);
+
+    if (filterOptions !== signature) {
+      filterOptions = signature;
+      const buttons = options.map(tag => {
+        const button = document.createElement("button");
+        button.className = "chip";
+        button.type = "button";
+        button.dataset.tag = tag;
+        button.textContent = tag;
+        return button;
+      });
+      el.filters.replaceChildren(allTopics, ...buttons);
+    }
+    const buttons = el.filters.querySelectorAll("[data-tag]");
+    buttons.forEach(button => {
+      const active = normalize(button.dataset.tag) === selectedKey;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function publicationMeta(post, date) {
+    const parts = [date, post._missing ? "Texto indisponível" : `${post.readingMinutes || 4} min`];
+    return parts.filter(Boolean).join(" · ");
   }
 
   function renderFeatured(post) {
-    if (!post || !el.featured) return;
+    el.featured.hidden = !post;
+    if (!post) {
+      el.featuredLink.removeAttribute("href");
+      el.featuredImg.removeAttribute("src");
+      [el.featuredTitle, el.featuredKicker, el.featuredExcerpt, el.featuredMeta].forEach(node => {
+        node.textContent = "";
+      });
+      return;
+    }
 
-    const labelByCategory =
-    CATEGORY === "analises" ? "Análise" :
-    CATEGORY === "debates"  ? "Debate"  :
-    "Notícia";
-
-  const kind = post.type === "video" ? "Vídeo" : labelByCategory;
-
-  const kicker = `${kind} • ${post.tags && post.tags[0] ? post.tags[0] : "Arquivo Vivo"}`;
+    const kind = post.type === "video" ? "Vídeo" : categoryName[post.category] || "Publicação";
+    const kicker = `${kind} · ${post.tags?.[0] || "Arquivo vivo"}`;
 
     if (el.featuredLink) el.featuredLink.href = `post.html?slug=${encodeURIComponent(post.slug)}`;
     if (el.featuredImg) el.featuredImg.src = post.coverImage || DEFAULT_COVER;
@@ -577,13 +441,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (el.featuredMeta) {
       const date = post.publishedAt ? formatDatePtShort(post.publishedAt) : "";
-      const mins = post.readingMinutes || 4;
-      el.featuredMeta.textContent = `${date ? `${date} • ` : ""}${mins} min`;
+      el.featuredMeta.textContent = publicationMeta(post, date);
     }
   }
 
   function renderLatest(list) {
-    if (!el.latestList) return;
+    el.latestPanel.hidden = !list.length;
     el.latestList.innerHTML = list
       .map((p) => {
         const tag = p.tags && p.tags[0] ? p.tags[0] : "Atualização";
@@ -592,7 +455,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <a href="post.html?slug=${encodeURIComponent(p.slug)}">
               <span class="latest-tag">${escapeHtml(tag)}</span>
               <span class="latest-text">${escapeHtml(p.title)}</span>
-              <span class="latest-time">${escapeHtml(timeAgo(p.publishedAt))}</span>
+              <span class="latest-time">${escapeHtml(p._missing ? "Texto indisponível" : timeAgo(p.publishedAt))}</span>
             </a>
           </li>
         `.trim();
@@ -601,19 +464,13 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderCards(list) {
-    if (!el.cardsGrid) return;
-
+    el.cardsGrid.hidden = !list.length;
     el.cardsGrid.innerHTML = list
       .map((p) => {
-        const labelByCategory =
-        CATEGORY === "analises" ? "Análise" :
-        CATEGORY === "debates"  ? "Debate"  :
-        "Notícia";
-
-      const badge = p.type === "video" ? "Vídeo" : labelByCategory;
+        const badge = p.type === "video" ? "Vídeo" : categoryName[p.category] || "Publicação";
         const img = p.coverImage || DEFAULT_COVER;
         const date = p.publishedAt ? formatDatePtShort(p.publishedAt) : "";
-        const meta = `${date ? `${date} • ` : ""}${p.readingMinutes || 4} min`;
+        const meta = publicationMeta(p, date);
 
         return `
           <article class="card">
@@ -634,123 +491,173 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  function renderPagination(totalItems, state) {
-    if (!el.pagination) return;
+  function stateUrl(state) {
+    const params = new URLSearchParams();
+    if (state.q) params.set("q", state.q);
+    if (state.tag !== "Todas") params.set("tag", state.tag);
+    if (state.sort !== "new") params.set("sort", state.sort);
+    if (state.page > 1) params.set("page", state.page);
+    return location.pathname + (params.size ? "?" + params : "");
+  }
 
-    const totalPages = Math.max(1, Math.ceil(totalItems / PER_PAGE));
-    const current = Math.min(state.page, totalPages);
+  function renderPagination(total, state) {
+    el.pagination.hidden = total < 2;
+    el.pagination.replaceChildren();
+    if (total < 2) return;
 
-    const mkBtn = (label, page, disabled = false, active = false) => {
-      const cls = ["page-btn", active ? "is-active" : ""].filter(Boolean).join(" ");
-      const ariaDisabled = disabled ? `aria-disabled="true"` : "";
-      const href = disabled
-        ? "#"
-        : `?${new URLSearchParams({
-            ...(state.q ? { q: state.q } : {}),
-            ...(state.tag && state.tag !== "Todas" ? { tag: state.tag } : {}),
-            ...(state.sort && state.sort !== "new" ? { sort: state.sort } : {}),
-            ...(page !== 1 ? { page: String(page) } : {}),
-          }).toString()}`;
-
-      return `<a class="${cls}" href="${href}" data-page="${page}" ${ariaDisabled}>${label}</a>`;
+    const addLink = (page, label) => {
+      if (page < 1 || page > total) return;
+      const link = document.createElement("a");
+      link.className = "page-btn";
+      link.href = stateUrl({ ...state, page });
+      link.textContent = label;
+      if (page === state.page && label === String(page)) {
+        link.classList.add("is-active");
+        link.setAttribute("aria-current", "page");
+      }
+      if (label === String(page)) link.setAttribute("aria-label", `Página ${page}`);
+      el.pagination.append(link);
     };
 
-    let html = "";
-    html += mkBtn("←", current - 1, current <= 1);
-    const start = Math.max(1, current - 2);
-    const end = Math.min(totalPages, current + 2);
-    for (let p = start; p <= end; p++) html += mkBtn(String(p), p, false, p === current);
-    html += mkBtn("→", current + 1, current >= totalPages);
-
-    el.pagination.innerHTML = html;
-
-    el.pagination.querySelectorAll("a[data-page]").forEach((a) => {
-      a.addEventListener("click", (ev) => {
-        const disabled = a.getAttribute("aria-disabled") === "true";
-        if (disabled) {
-          ev.preventDefault();
-          return;
-        }
-        ev.preventDefault();
-        const nextPage = parseInt(a.dataset.page, 10);
-        const next = { ...state, page: nextPage };
-        setUrlState(next);
-        mainRender(next);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    });
+    addLink(state.page - 1, "Anterior");
+    for (let page = Math.max(1, state.page - 2); page <= Math.min(total, state.page + 2); page++) {
+      addLink(page, String(page));
+    }
+    addLink(state.page + 1, "Próxima");
   }
 
-  function setActiveChip(tag) {
-    el.chips.forEach((btn) => btn.classList.toggle("is-active", (btn.dataset.tag || "") === tag));
+  function updateFilters(state) {
+    if (document.activeElement !== el.search) el.search.value = state.q;
+    el.sort.value = state.sort;
+    el.clear.hidden = !state.q && state.tag === "Todas" && state.sort === "new";
   }
 
-  let ALL = [];
+  function render(state) {
+    updateFilters(state);
+    const candidates = catalogue ? filterPosts(posts, state) : [];
+    updateTopics(candidates, state.tag);
+    if (!catalogue) return;
 
-  function mainRender(state) {
-    if (el.search && document.activeElement !== el.search) el.search.value = state.q || "";
-    if (el.sort) el.sort.value = state.sort || "new";
-    setActiveChip(state.tag || "Todas");
-
-    const filtered = filterPosts(ALL, state);
+    const selected = normalize(state.tag);
+    const filtered = selected === "todas" ? candidates
+      : candidates.filter(post => tagsOf(post).some(tag => normalize(tag) === selected));
     const sorted = sortPosts(filtered, state.sort);
-
-    const featured = sorted[0];
-    const latest = sorted.slice(1, 6);
-
-    const remaining = sorted.slice(6);
-    const totalItems = remaining.length;
-
-    const totalPages = Math.max(1, Math.ceil(totalItems / PER_PAGE));
-    const page = Math.min(state.page, totalPages);
+    const [featured, ...secondary] = sorted;
+    const remaining = secondary.slice(5);
+    const totalPages = Math.max(1, Math.ceil(remaining.length / PER_PAGE));
+    const page = Math.min(totalPages, state.page);
     const start = (page - 1) * PER_PAGE;
-    const pageItems = remaining.slice(start, start + PER_PAGE);
-
+    el.state.dataset.state = sorted.length ? "ready" : "empty";
+    el.status.textContent = sorted.length
+      ? (sorted.length === 1 ? "1 publicação encontrada." : `${sorted.length} publicações encontradas.`)
+      : "Nenhuma publicação encontrada.";
+    el.summary.hidden = !featured;
     renderFeatured(featured);
-    renderLatest(latest);
-    renderCards(pageItems);
-    renderPagination(totalItems, { ...state, page });
+    renderLatest(secondary.slice(0, 5));
+    renderCards(remaining.slice(start, start + PER_PAGE));
+    renderPagination(totalPages, { ...state, page });
   }
 
-  function bindUi() {
-    let t = null;
-
-    el.search?.addEventListener("input", () => {
-      clearTimeout(t);
-      t = setTimeout(() => {
-        const state = parseUrlState();
-        const next = { ...state, q: (el.search.value || "").trim(), page: 1 };
-        setUrlState(next);
-        mainRender(next);
-      }, 180);
-    });
-
-    el.sort?.addEventListener("change", () => {
-      const state = parseUrlState();
-      const next = { ...state, sort: el.sort.value, page: 1 };
-      setUrlState(next);
-      mainRender(next);
-    });
-
-    el.chips.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const state = parseUrlState();
-        const tag = btn.dataset.tag || "Todas";
-        const next = { ...state, tag, page: 1 };
-        setUrlState(next);
-        mainRender(next);
-      });
-    });
+  function update(state) {
+    history.replaceState(null, "", stateUrl(state));
+    render(state);
   }
 
-  (async () => {
-    bindUi();
-    ALL = await loadCompiledPosts();
-    mainRender(parseUrlState());
-  })().catch((err) => {
-    console.error(err);
-    if (el.cardsGrid) el.cardsGrid.innerHTML = `<p style="text-align:center;color:#bbb;">Falha ao carregar posts.</p>`;
+  function readCache() {
+    try {
+      const entry = JSON.parse(sessionStorage.getItem(cacheKey));
+      return Array.isArray(entry?.posts) && Number.isFinite(entry?.checkedAt)
+        ? { ...entry, source: "cache" }
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function showSource() {
+    const backup = catalogue.source !== "editorial";
+    const referenceDate = catalogue.modifiedAt && safeDate(catalogue.modifiedAt);
+    el.source.hidden = !backup;
+    if (backup) {
+      const label = catalogue.source === "cache" ? "Cópia da sessão" : "Catálogo local";
+      const when = referenceDate ? "atualizado em" : "consultado em";
+      el.source.textContent = `${label} · ${when} ${dateFormat.format(referenceDate || catalogue.checkedAt)}`;
+    }
+  }
+
+  async function loadCatalogue() {
+    if (loading) return;
+    loading = true;
+    el.retry.hidden = true;
+    el.state.dataset.state = "loading";
+    el.skeleton.hidden = false;
+    el.results.setAttribute("aria-busy", "true");
+    el.status.textContent = "Carregando publicações…";
+
+    const [result, loadedAuthors] = await Promise.all([
+      loadEditorialCatalogue().catch(() => null),
+      loadAuthors(),
+    ]);
+    authors = loadedAuthors;
+    catalogue = result || readCache();
+    if (result) {
+      try { sessionStorage.setItem(cacheKey, JSON.stringify(result)); } catch { /* cache opcional */ }
+    }
+
+    el.skeleton.hidden = true;
+    el.results.setAttribute("aria-busy", "false");
+    loading = false;
+    if (!catalogue) {
+      el.state.dataset.state = "error";
+      el.status.textContent = "O catálogo está indisponível. Tente novamente.";
+      el.retry.hidden = false;
+      return;
+    }
+    posts = catalogue.posts;
+    showSource();
+    render(parseUrlState());
+  }
+
+  let timer;
+  const fromFilters = () => {
+    clearTimeout(timer);
+    update({
+      ...parseUrlState(),
+      q: el.search.value.trim(),
+      sort: el.sort.value,
+      page: 1,
+    });
+  };
+  const queueSearch = event => {
+    if (event.isComposing) return;
+    clearTimeout(timer);
+    timer = setTimeout(fromFilters, 150);
+  };
+  el.search.addEventListener("input", queueSearch);
+  el.search.addEventListener("compositionend", queueSearch);
+  el.tools.addEventListener("submit", event => {
+    event.preventDefault();
+    fromFilters();
   });
+  el.sort.addEventListener("change", fromFilters);
+  el.filters.addEventListener("click", event => {
+    const button = event.target.closest("[data-tag]");
+    if (!button) return;
+    clearTimeout(timer);
+    update({ q: el.search.value.trim(), sort: el.sort.value, tag: button.dataset.tag, page: 1 });
+  });
+  el.clear.addEventListener("click", () => {
+    clearTimeout(timer);
+    el.search.value = "";
+    update({ q: "", tag: "Todas", sort: "new", page: 1 });
+    el.search.focus();
+  });
+  el.retry.addEventListener("click", () => {
+    el.status.focus();
+    loadCatalogue();
+  });
+  render(parseUrlState());
+  loadCatalogue();
 })();
 
 /* =========================
@@ -775,23 +682,62 @@ document.addEventListener("DOMContentLoaded", () => {
     shareBars: Array.from(document.querySelectorAll("[data-share-bar]")),
   };
 
-  function disableLink(a, titleEl, label) {
-    if (!a) return;
-    a.classList.add("is-disabled");
-    a.setAttribute("aria-disabled", "true");
-    a.href = "#";
-    a.addEventListener("click", (e) => e.preventDefault());
-    if (titleEl) titleEl.textContent = label;
+  function setAdjacent(link, title, post) {
+    link.hidden = !post;
+    if (!post) {
+      link.removeAttribute("href");
+      return;
+    }
+    link.href = `post.html?slug=${encodeURIComponent(post.slug)}`;
+    title.textContent = post.title;
+  }
+
+  function prepareArticleContent() {
+    for (const heading of el.content.querySelectorAll("h1")) {
+      if (heading.textContent.trim() === el.title.textContent.trim() && heading === el.content.firstElementChild) {
+        heading.remove();
+        continue;
+      }
+      const subheading = document.createElement("h2");
+      for (const { name, value } of heading.attributes) subheading.setAttribute(name, value);
+      subheading.replaceChildren(...heading.childNodes);
+      heading.replaceWith(subheading);
+    }
+
+    const scrollAreas = [...el.content.querySelectorAll("pre")];
+    for (const table of el.content.querySelectorAll("table")) {
+      const container = document.createElement("div");
+      container.className = "post-scroll";
+      table.before(container);
+      container.append(table);
+      scrollAreas.push(container);
+    }
+
+    if (!scrollAreas.length) return;
+    const observer = new ResizeObserver(() => {
+      for (const area of scrollAreas) {
+        if (area.scrollWidth > area.clientWidth) {
+          area.tabIndex = 0;
+          area.setAttribute("role", "region");
+          area.setAttribute("aria-label", area.matches("pre") ? "Código com rolagem horizontal" : "Tabela com rolagem horizontal");
+        } else {
+          area.removeAttribute("tabindex");
+          area.removeAttribute("role");
+          area.removeAttribute("aria-label");
+        }
+      }
+    });
+    for (const area of scrollAreas) observer.observe(area);
   }
 
   (async () => {
     const slug = getQueryParam("slug");
-    if (!slug) throw new Error("Slug ausente. Abra como post.html?slug=...");
+    if (!slug) throw new Error("O endereço da publicação está incompleto.");
 
     const [posts, authors] = await Promise.all([loadCompiledPosts(), loadAuthors()]);
 
     const post = posts.find((p) => p.slug === slug);
-    if (!post) throw new Error(`Post não encontrado: ${slug}`);
+    if (!post) throw new Error("A publicação não foi encontrada.");
 
     if (el.title) el.title.textContent = post.title || "";
     if (el.excerpt) el.excerpt.textContent = post.excerpt || "";
@@ -812,7 +758,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const author = resolveAuthor(post, authors);
       const authorHtml = author
         ? author.slug
-          ? `<a class="post-author-link" href="/autor.html?slug=${encodeURIComponent(author.slug)}">${escapeHtml(
+          ? `<a class="post-author-link" href="autor.html?slug=${encodeURIComponent(author.slug)}">${escapeHtml(
               author.name
             )}</a>`
           : `<span class="post-author-link">${escapeHtml(author.name)}</span>`
@@ -826,10 +772,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.title = `${post.title || "Post"} — Imperivm Bitcoin`;
 
-    const html = post.contentHtml || "<p><em>Conteúdo ainda não disponível.</em></p>";
+    const html = !post._missing && post.contentHtml || "<p>O texto desta publicação está indisponível.</p>";
     if (el.content) el.content.innerHTML = html;
 
-    // links externos no conteúdo
+    prepareArticleContent();
+
     if (el.content) {
       el.content.querySelectorAll("a").forEach((a) => {
         const href = a.getAttribute("href") || "";
@@ -840,43 +787,23 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Share topo + (fallback cria o de baixo fora do markdown)
-    ensureBottomShareBar();
-    el.shareBars = Array.from(document.querySelectorAll("[data-share-bar]"));
-    renderShareBars(el.shareBars, {
-      title: post.title || "Imperivm Bitcoin",
-      url: window.location.href,
-    });
-    initTrackedSharing(post, el.shareBars);
+    if (!post._missing) {
+      document.querySelector("[data-share-top]").hidden = false;
+      document.querySelector("[data-share-bottom]").hidden = false;
+      renderShareBars(el.shareBars, { title: post.title, url: window.location.href });
+      initTrackedSharing(post, el.shareBars);
+    }
 
-    // Prev/Next
     const { prev, next } = computePrevNext(posts, slug);
-
-    if (prev && el.prevLink) {
-      el.prevLink.classList.remove("is-disabled");
-      el.prevLink.removeAttribute("aria-disabled");
-      el.prevLink.href = `post.html?slug=${encodeURIComponent(prev.slug)}`;
-      if (el.prevTitle) el.prevTitle.textContent = prev.title || "";
-    } else {
-      disableLink(el.prevLink, el.prevTitle, "Sem anterior");
-    }
-
-    if (next && el.nextLink) {
-      el.nextLink.classList.remove("is-disabled");
-      el.nextLink.removeAttribute("aria-disabled");
-      el.nextLink.href = `post.html?slug=${encodeURIComponent(next.slug)}`;
-      if (el.nextTitle) el.nextTitle.textContent = next.title || "";
-    } else {
-      disableLink(el.nextLink, el.nextTitle, "Sem próximo");
-    }
+    setAdjacent(el.prevLink, el.prevTitle, prev);
+    setAdjacent(el.nextLink, el.nextTitle, next);
+    document.querySelector("[data-post-navigation]").hidden = !prev && !next;
   })().catch((err) => {
     console.error(err);
     if (el.title) el.title.textContent = "Post indisponível";
     if (el.content) {
       el.content.innerHTML = `
-        <p style="opacity:.85;">Não foi possível carregar este post.</p>
-        <p style="opacity:.7;">Detalhe: <code>${escapeHtml(err?.message || err)}</code></p>
-        <p><a href="/noticias.html">Voltar para Notícias →</a></p>
+        <p role="status">${escapeHtml(err?.message || "Não foi possível carregar a publicação.")}</p>
       `.trim();
     }
   });

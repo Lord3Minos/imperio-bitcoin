@@ -1,11 +1,116 @@
 {
-  "mood": "imperio-core",
-  "tracks": [
+  "stations": [
     {
-      "id": "t1",
-      "title": "Rádio do Império (adicione suas faixas)",
-      "artist": "Placeholder",
-      "src": ""
+      "id": "classica",
+      "name": "Classica",
+      "description": "Tradição e contemplação",
+      "tracks": [
+        {
+          "id": "goldberg-01",
+          "title": "Goldberg — Variação 1",
+          "composer": "Johann Sebastian Bach",
+          "performer": "Kimiko Ishizaka",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "commercialUse": true,
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Goldberg_Variations_02_Variatio_1_a_1_Clav.ogg",
+          "attribution": "Johann Sebastian Bach · Kimiko Ishizaka",
+          "verifiedAt": "2026-11-30",
+          "audioUrl": "/audio/goldberg-01.mp3",
+          "localFormat": "Cópia convertida para MP3"
+        },
+        {
+          "id": "goldberg-05",
+          "title": "Goldberg — Variação 5",
+          "composer": "Johann Sebastian Bach",
+          "performer": "Kimiko Ishizaka",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "commercialUse": true,
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_06_-_Variatio_5_a_1_ovvero_2_Clav.ogg",
+          "attribution": "Johann Sebastian Bach · Kimiko Ishizaka",
+          "verifiedAt": "2026-11-30",
+          "audioUrl": "/audio/goldberg-05.mp3",
+          "localFormat": "Cópia convertida para MP3"
+        },
+        {
+          "id": "goldberg-13",
+          "title": "Goldberg — Variação 13",
+          "composer": "Johann Sebastian Bach",
+          "performer": "Kimiko Ishizaka",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "commercialUse": true,
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_14_-_Variatio_13_a_2_Clav.ogg",
+          "attribution": "Johann Sebastian Bach · Kimiko Ishizaka",
+          "verifiedAt": "2026-11-30",
+          "audioUrl": "/audio/goldberg-13.mp3",
+          "localFormat": "Cópia convertida para MP3"
+        }
+      ]
+    },
+    {
+      "id": "imperialis",
+      "name": "Imperialis",
+      "description": "Grandeza e solenidade",
+      "tracks": [
+        {
+          "id": "interloper",
+          "title": "Interloper",
+          "composer": "Kevin MacLeod",
+          "performer": "Kevin MacLeod",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "commercialUse": true,
+          "sourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100401",
+          "attribution": "Kevin MacLeod (incompetech.com)",
+          "verifiedAt": "2026-11-30",
+          "audioUrl": "/audio/interloper.mp3",
+          "localFormat": "Cópia convertida para MP3"
+        }
+      ]
+    },
+    {
+      "id": "cybernetica",
+      "name": "Cybernetica",
+      "description": "Tecnologia e futuro",
+      "tracks": [
+        {
+          "id": "the-complex",
+          "title": "The Complex",
+          "composer": "Kevin MacLeod",
+          "performer": "Kevin MacLeod",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "commercialUse": true,
+          "sourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300025",
+          "attribution": "Kevin MacLeod (incompetech.com)",
+          "verifiedAt": "2026-11-30",
+          "audioUrl": "/audio/the-complex.mp3",
+          "localFormat": "Cópia convertida para MP3"
+        }
+      ]
+    },
+    {
+      "id": "studium",
+      "name": "Studium",
+      "description": "Concentração e investigação",
+      "tracks": [
+        {
+          "id": "gymnopedie-01",
+          "title": "Gymnopédie n.º 1",
+          "composer": "Erik Satie",
+          "performer": "Kevin MacLeod",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "commercialUse": true,
+          "sourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100787",
+          "attribution": "Erik Satie · interpretação de Kevin MacLeod (incompetech.com)",
+          "verifiedAt": "2026-11-30",
+          "audioUrl": "/audio/gymnopedie-01.mp3",
+          "localFormat": "Cópia convertida para MP3"
+        }
+      ]
     }
   ]
 }

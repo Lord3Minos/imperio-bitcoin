@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Curia Imperialis — Imperivm Bitcoin</title>
+    <script src="/assets/js/appearance.js"></script>
+    <link rel="stylesheet" href="/assets/css/design-system.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <script type="module" src="./curia.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="site-nav">
+        <a class="nav-left" href="index.html">Imperivm Bitcoin</a>
+        <div class="page-utilities">
+          <a href="conta.html#notificacoes">Notificações</a>
+          <a href="conta.html">Conta</a>
+          <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
+        </div>
+      </div>
+      <nav class="editorial-nav editorial-nav-inner" aria-label="Navegação editorial">
+        <!-- section-selector -->
+      </nav>
+    </header>
+
+    <main id="conteudo" class="section curia" tabindex="-1">
+      <header class="section-head">
+        <p class="section-eyebrow">Protótipo local</p>
+        <h1 class="section-title">Curia Imperialis</h1>
+        <p class="section-subtitle">Importe, escreva e exporte rascunhos Markdown neste navegador.</p>
+      </header>
+      <div class="curia-actions">
+        <label for="curia-import">Importar Markdown</label>
+        <input id="curia-import" type="file" accept=".md,.markdown,text/markdown,text/plain" />
+        <button class="ui-button" id="curia-save" type="button">Salvar rascunho</button>
+        <button class="ui-button ui-primary" id="curia-export" type="button">Exportar Markdown</button>
+      </div>
+      <p id="curia-status" class="account-message" role="status"></p>
+      <div class="curia-modes" aria-label="Área do rascunho">
+        <button class="ui-button" type="button" data-curia-mode="edit" aria-controls="curia-editor" aria-pressed="true">Editar</button>
+        <button class="ui-button" type="button" data-curia-mode="preview" aria-controls="curia-preview" aria-pressed="false">Prévia</button>
+      </div>
+      <div class="curia-workspace" data-mode="edit">
+        <section id="curia-editor" class="curia-editor" aria-labelledby="curia-field-label">
+          <label id="curia-field-label" for="curia-markdown">Markdown</label>
+          <textarea id="curia-markdown" rows="18" spellcheck="true" placeholder="# Título do rascunho"></textarea>
+        </section>
+        <section id="curia-preview" class="curia-preview" aria-labelledby="curia-preview-heading">
+          <h2 id="curia-preview-heading">Prévia</h2>
+          <div id="curia-preview-content" class="preview-paper"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- site-footer -->
+    <script src="/assets/js/script.js" defer></script>
+  </body>
+</html>

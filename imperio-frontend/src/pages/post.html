@@ -25,125 +25,75 @@
     <meta name="twitter:description" content="Notícias, análises e debates — sem anestesia." />
     <meta name="twitter:image" content="/assets/img/hero-imperivm.png" />
 
-    <!-- Fonts: UI (Roboto) + Editorial (Libre Baskerville) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Libre+Baskerville:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
-
     <!-- CSS -->
+    <script src="/assets/js/appearance.js"></script>
+    <link rel="stylesheet" href="/assets/css/design-system.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
   </head>
 
   <body data-page="post">
-    <header>
-      <nav class="site-nav" aria-label="Navegação principal">
-        <div class="nav-left">
-          <img
-            src="/assets/img/logo.png"
-            alt="Logo Imperivm Bitcoin"
-            class="logo"
-            loading="lazy"
-            width="44"
-            height="44"
-          />
-          <h1>Imperivm Bitcoin</h1>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="site-nav">
+        <a class="nav-left" href="index.html">Imperivm Bitcoin</a>
+        <div class="page-utilities">
+          <a href="conta.html#notificacoes">Notificações</a>
+          <a href="conta.html">Conta</a>
+          <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
         </div>
-
-        <button
-          class="nav-toggle"
-          aria-controls="nav-menu"
-          aria-expanded="false"
-          type="button"
-        >
-          <span class="sr-only">Abrir menu</span>
-          &#9776;
-        </button>
-
-        <ul class="nav-menu" id="nav-menu">
-          <li><a href="/index.html">Início</a></li>
-          <li><a href="/noticias.html">Notícias</a></li>
-          <li><a href="/debates.html">Debates</a></li>
-          <li><a href="/analises.html">Análises Técnicas</a></li>
-          <li><a href="/mercado.html">Mercado</a></li>
-          <li><a href="/comunidade.html">Comunidade</a></li>
-          <li><a href="/exclusivo.html">Conteúdo Exclusivo</a></li>
-          <li><a href="/conta.html">Conta</a></li>
-        </ul>
+      </div>
+      <nav class="editorial-nav editorial-nav-inner" aria-label="Navegação editorial">
+        <!-- section-selector -->
       </nav>
     </header>
 
-    <main class="section post-shell">
-      <header class="post-head reveal">
+    <main id="conteudo" tabindex="-1" class="section post-shell">
+      <header class="post-head">
         <p class="post-kicker" data-post-kicker>Arquivo vivo</p>
         <h1 class="post-title" data-post-title>Carregando…</h1>
         <p class="post-deck" data-post-excerpt></p>
-        <p class="post-meta">
-          <span data-post-meta></span>
-          <span class="post-meta-sep" aria-hidden="true"> • </span>
-          <a class="post-author-link" data-post-author href="#" style="display:none;"></a>
-        </p>
-
-
-        <!-- (5.1) Share -->
-        <!-- SHARE (topo) -->
-      <section class="post-actions reveal" aria-label="Compartilhar">
-        <div class="share-bar" data-share-bar>
-          <span class="share-label">Compartilhar</span>
-          <a class="share-btn" data-share="x" href="#" target="_blank" rel="noopener noreferrer">X</a>
-          <a class="share-btn" data-share="wa" href="#" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-          <a class="share-btn" data-share="tg" href="#" target="_blank" rel="noopener noreferrer">Telegram</a>
-          <button class="share-btn is-ghost" type="button" data-share="copy">Copiar link</button>
-        </div>
-      </section>
-
+        <p class="post-meta" data-post-meta></p>
       </header>
 
-      <article class="post-paper reveal">
+      <p class="post-return"><a href="noticias.html">Voltar ao acervo</a></p>
+
+      <div class="post-actions" aria-label="Compartilhar publicação" role="group" data-share-top hidden>
+        <div class="share-bar" data-share-bar></div>
+      </div>
+
+      <article class="post-paper">
         <div class="post-content" data-post-content>
-          <p style="opacity: 0.75;">Carregando conteúdo…</p>
+          <p role="status">Carregando conteúdo…</p>
         </div>
-        </article>
+      </article>
 
       <section class="scar-share" data-tracked-sharing hidden aria-label="Compartilhamento rastreável">
-        <button class="share-btn" type="button" data-create-share>Gerar link rastreável</button>
-        <a href="conta.html">Minha conta e visualizações</a>
+        <button class="ui-button ui-primary" type="button" data-create-share>Gerar link rastreável</button>
+        <a href="conta.html" data-share-account>Minha conta e visualizações</a>
         <p data-share-message role="status"></p>
         <input data-share-url aria-label="Link rastreável" type="url" readonly hidden />
       </section>
 
-       <!-- SHARE (fim) -->
-        <div class="post-actions post-actions--share">
-            <div class="share-bar" data-share-bar></div>
+      <div class="post-actions" aria-label="Compartilhar publicação" role="group" data-share-bottom hidden>
+        <div class="share-bar" data-share-bar></div>
+      </div>
+
+      <nav class="post-actions" aria-label="Publicações relacionadas" data-post-navigation hidden>
+        <div class="post-nav">
+          <a class="post-nav-card" data-post-prev>
+            <span class="post-nav-kicker">Anterior</span>
+            <span class="post-nav-title" data-post-prev-title></span>
+          </a>
+          <a class="post-nav-card" data-post-next>
+            <span class="post-nav-kicker">Próxima</span>
+            <span class="post-nav-title" data-post-next-title></span>
+          </a>
         </div>
-
-
-      <!-- NAVEGAÇÃO (Anterior/Próximo) -->
-      <div class="post-actions post-actions--nav">
-  <div class="post-nav">
-    <a class="post-nav-card" data-post-prev href="#">
-      <span class="post-nav-kicker">← Anterior</span>
-      <span class="post-nav-title" data-post-prev-title>…</span>
-    </a>
-
-    <a class="post-nav-card" data-post-next href="#">
-      <span class="post-nav-kicker">Próximo →</span>
-      <span class="post-nav-title" data-post-next-title>…</span>
-    </a>
-  </div>
-</div>
+      </nav>
 
     </main>
 
-    <footer class="site-footer">
-      <p>&copy; 2025 Imperivm Bitcoin. Todos os direitos reservados.</p>
-      <nav aria-label="Links do rodapé">
-        <a href="/privacidade.html">Privacidade</a>
-        <a href="/contato.html">Contato</a>
-      </nav>
-    </footer>
+    <!-- site-footer -->
 
     <script src="/assets/js/script.js" defer></script>
   </body>

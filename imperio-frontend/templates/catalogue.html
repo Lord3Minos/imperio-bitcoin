@@ -1,0 +1,50 @@
+<form class="section-tools" role="search" aria-label="Filtrar publicações" data-catalogue-tools>
+  <div class="tool-search">
+    <label for="catalogue-search">Buscar publicações</label>
+    <input id="catalogue-search" name="q" type="search" placeholder="Título, autor, categoria ou tema" data-search />
+  </div>
+  <div class="tool-sort">
+    <label for="catalogue-sort">Ordenar por</label>
+    <select id="catalogue-sort" name="sort" data-sort>
+      <option value="new">Mais recentes</option>
+      <option value="old">Mais antigas</option>
+      <option value="popular">Mais lidas (7d)</option>
+    </select>
+  </div>
+  <div class="tool-filters" role="group" aria-label="Filtrar por tema" data-filters>
+    <button class="chip is-active" type="button" data-tag="Todas" aria-pressed="true">Todas</button>
+  </div>
+</form>
+
+<div class="catalogue-state" data-catalogue-state data-state="loading">
+  <p role="status" tabindex="-1" data-catalogue-status>Carregando publicações…</p>
+  <button class="filter-clear" type="button" data-clear-search hidden>Limpar filtros</button>
+  <button class="ui-button" type="button" data-retry-search hidden>Tentar novamente</button>
+  <span class="catalogue-source" data-catalogue-source hidden></span>
+</div>
+<div class="catalogue-skeleton" data-catalogue-skeleton aria-hidden="true"></div>
+
+<div data-catalogue-results aria-busy="true">
+  <section class="news-layout" hidden data-results-summary aria-label="Destaques e últimas">
+    <article class="news-featured" hidden data-featured>
+      <a class="featured-link" data-featured-link>
+        <div class="featured-media">
+          <img data-featured-img alt="" loading="lazy" />
+        </div>
+        <div class="featured-body">
+          <p class="featured-kicker" data-featured-kicker></p>
+          <h2 class="featured-title" data-featured-title></h2>
+          <p class="featured-excerpt" data-featured-excerpt></p>
+          <p class="featured-meta" data-featured-meta></p>
+        </div>
+      </a>
+    </article>
+
+    <aside class="news-latest" hidden aria-labelledby="latest-title" data-latest>
+      <h2 class="latest-title" id="latest-title">Também no acervo</h2>
+      <ul class="latest-list" data-latest-list></ul>
+    </aside>
+  </section>
+  <section class="cards-grid" aria-label="Mais publicações" data-cards-grid hidden></section>
+  <nav class="pagination" hidden aria-label="Paginação" data-pagination></nav>
+</div>

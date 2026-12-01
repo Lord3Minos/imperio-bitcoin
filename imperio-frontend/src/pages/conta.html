@@ -4,65 +4,83 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Minha conta — Imperivm Bitcoin</title>
+    <script src="/assets/js/appearance.js"></script>
+    <link rel="stylesheet" href="/assets/css/design-system.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
     <script type="module" src="./conta.js"></script>
   </head>
   <body>
-    <header class="site-nav">
-      <a class="nav-left" href="index.html">
-        <img class="logo" src="/assets/img/logo.png" alt="" width="44" height="44" />
-        <h1>Imperivm Bitcoin</h1>
-      </a>
-      <a class="card-link" href="noticias.html">Notícias</a>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="site-nav">
+        <a class="nav-left" href="index.html">Imperivm Bitcoin</a>
+        <div class="page-utilities">
+          <a href="conta.html#notificacoes">Notificações</a>
+          <a href="conta.html" aria-current="page">Conta</a>
+          <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
+        </div>
+      </div>
+      <nav class="editorial-nav editorial-nav-inner" aria-label="Navegação editorial">
+        <!-- section-selector -->
+      </nav>
     </header>
 
-    <main class="section imperio-account">
-      <h2 class="section-title">Minha conta</h2>
-      <p id="account-status" role="status"></p>
+    <main id="conteudo" tabindex="-1" class="section imperio-account">
+      <h1 class="section-title" id="account-heading" tabindex="-1">Minha conta</h1>
+      <p class="account-message" id="account-status" role="status"></p>
 
-      <section id="account-guest" class="account-grid" aria-label="Cadastro e login">
-        <form id="register-form" class="card account-form">
-          <h3>Criar conta</h3>
-          <label for="register-user">Usuário</label>
-          <input id="register-user" name="username" autocomplete="username"
-            required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}" />
-          <button class="share-btn" type="submit">Gerar frase de acesso</button>
-        </form>
-
+      <section id="account-guest" class="account-grid" aria-label="Entrada e cadastro">
         <form id="login-form" class="card account-form">
-          <h3>Entrar</h3>
+          <h2>Entrar</h2>
           <label for="login-user">Usuário</label>
-          <input id="login-user" name="username" autocomplete="username" required maxlength="32" />
-          <label for="login-mnemonic">Frase mnemônica de acesso</label>
+          <input id="login-user" name="username" autocomplete="username" autocapitalize="none" required maxlength="32" />
+          <label for="login-mnemonic">Frase de acesso</label>
+          <p id="login-help" class="account-state">Use as 12 palavras da sua conta. Frases antigas de 22 palavras iniciam a migração.</p>
           <textarea id="login-mnemonic" name="mnemonic" rows="4" required maxlength="300"
-            spellcheck="false" autocomplete="off"></textarea>
-          <button class="share-btn" type="submit">Entrar</button>
+            spellcheck="false" autocorrect="off" autocapitalize="none" autocomplete="off"
+            aria-describedby="login-help login-error"></textarea>
+          <p class="account-state" id="login-error" data-state="error" hidden></p>
+          <button class="ui-button ui-primary" type="submit">Entrar</button>
         </form>
 
-        <aside id="mnemonic-result" hidden>
-          <div class="card account-form">
-            <p>Guarde esta frase de 12 palavras para acessar sua conta do portal.</p>
-            <output id="new-mnemonic"></output>
-          </div>
+        <form id="register-form" class="card account-form">
+          <h2>Criar conta</h2>
+          <label for="register-user">Usuário</label>
+          <p id="register-help" class="account-state">Use de 3 a 32 letras, números ou sublinhados.</p>
+          <input id="register-user" name="username" autocomplete="username" autocapitalize="none"
+            required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]{3,32}"
+            aria-describedby="register-help register-error" />
+          <p class="account-state" id="register-error" data-state="error" hidden></p>
+          <button class="ui-button" type="submit">Gerar frase de acesso</button>
+        </form>
+
+        <aside id="mnemonic-result" class="card account-form" aria-labelledby="mnemonic-heading" hidden>
+          <h2 id="mnemonic-heading" tabindex="-1">Sua nova frase de acesso</h2>
+          <p>Guarde estas 12 palavras em local seguro. Elas dão acesso à sua conta.</p>
+          <p id="new-mnemonic"></p>
         </aside>
       </section>
 
       <section id="account-member" hidden>
         <div class="account-actions">
-          <button class="share-btn" id="refresh-account" type="button">Atualizar</button>
-          <button class="share-btn" id="logout" type="button">Sair</button>
+          <button class="ui-button" id="refresh-account" type="button">Atualizar</button>
+          <button class="ui-button" id="logout" type="button">Sair</button>
         </div>
         <div class="account-grid">
-          <section class="card account-form">
-            <h3>Meus compartilhamentos</h3>
-            <ul id="share-list" class="account-list" aria-live="polite"></ul>
+          <section class="card account-form" aria-labelledby="sharing-heading">
+            <h2 id="sharing-heading">Meus compartilhamentos</h2>
+            <p class="account-state" id="share-status" role="status"></p>
+            <ul id="share-list" class="account-list"></ul>
           </section>
-          <section class="card account-form">
-            <h3>Notificações</h3>
-            <ul id="notification-list" class="account-list" aria-live="polite"></ul>
+          <section class="card account-form" id="notificacoes" aria-labelledby="notification-heading">
+            <h2 id="notification-heading" tabindex="-1">Notificações</h2>
+            <p class="account-state" id="notification-status" role="status"></p>
+            <ul id="notification-list" class="account-list"></ul>
           </section>
         </div>
       </section>
     </main>
+    <!-- site-footer -->
+    <script src="/assets/js/script.js" defer></script>
   </body>
 </html>

@@ -7,17 +7,33 @@ const member = document.getElementById("account-member");
 const register = document.getElementById("register-form");
 const login = document.getElementById("login-form");
 const authButtons = [register, login].map(form => form.querySelector("button"));
+const refreshButton = document.getElementById("refresh-account");
+const shareStatus = document.getElementById("share-status");
+const noticeStatus = document.getElementById("notification-status");
+const articleTitles = new Map();
+const noticeDate = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
+function feedback(message, kind = "") {
+  statusText.textContent = message;
+  statusText.dataset.kind = kind;
+}
+
+function panelStatus(element, message, state = "") {
+  element.textContent = message;
+  element.dataset.state = state;
+}
 const phrase = document.getElementById("new-mnemonic");
 const phraseResult = document.getElementById("mnemonic-result");
 const shares = document.getElementById("share-list");
 const notices = document.getElementById("notification-list");
 let pendingCredential;
+let refreshingToken;
 
 async function request(path, { method = "GET", body, token } = {}) {
   const headers = {};
   if (body) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(path, { method, headers, body: JSON.stringify(body) });
+  const response = await fetch(path, { method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
   if (response.ok) return response.status === 204 ? null : response.json();
 
   const detail = await response.json().catch(() => null);
@@ -77,20 +93,25 @@ function entry(text) {
 function newsLink(slug, shareId) {
   const link = document.createElement("a");
   link.href = `post.html?${new URLSearchParams({ slug, scar: shareId })}`;
-  link.textContent = slug;
+  link.dataset.articleSlug = slug;
+  link.textContent = articleTitles.get(slug) || slug.replaceAll("-", " ");
   return link;
 }
 
 function showShares(items) {
   shares.replaceChildren();
-  if (!items.length) shares.append(entry("Você ainda não compartilhou notícias."));
+  panelStatus(shareStatus, items.length ? "" : "Você ainda não compartilhou notícias.");
   for (const share of items) {
     const item = entry("");
-    item.append(newsLink(share.slug, share.id),
-      ` · ${share.views} visualizações diretas · ${share.totalViews} no total da cadeia`);
+    const metrics = document.createElement("p");
+    metrics.className = "account-metrics";
+    const views = share.views.toLocaleString("pt-BR");
+    const total = share.totalViews == null ? "indisponível" : share.totalViews.toLocaleString("pt-BR");
+    metrics.textContent = `Visualizações diretas: ${views} · Total da cadeia: ${total}`;
+    item.append(newsLink(share.slug, share.id), metrics);
     if (share.parentId) {
       const source = document.createElement("small");
-      source.textContent = ` · Link de origem ${share.parentId.slice(0, 8)}`;
+      source.textContent = `Link de origem ${share.parentId.slice(0, 8)}`;
       item.append(source);
     }
     shares.append(item);
@@ -99,10 +120,33 @@ function showShares(items) {
 
 function showNotifications(items, token) {
   notices.replaceChildren();
-  if (!items.length) notices.append(entry("Nenhuma notificação."));
+  let unread = items.filter(notice => !notice.readAt).length;
+  const updateCount = () => {
+    if (!items.length) panelStatus(noticeStatus, "Nenhuma notificação.");
+    else {
+      const received = items.length === 1 ? "1 notificação recebida" : `${items.length} notificações recebidas`;
+      const pending = unread === 1 ? "1 não lida" : `${unread} não lidas`;
+      panelStatus(noticeStatus, `${received} · ${pending}.`);
+    }
+  };
+  updateCount();
   for (const notice of items) {
     const item = entry("Nova visualização de ");
-    item.append(newsLink(notice.slug, notice.shareId), ` · ${new Date(notice.occurredAt).toLocaleString("pt-BR")}`);
+    const received = new Date(notice.occurredAt);
+    item.append(newsLink(notice.slug, notice.shareId));
+    const metadata = document.createElement("p");
+    metadata.className = "account-metrics";
+    if (Number.isFinite(received.getTime())) {
+      const time = document.createElement("time");
+      time.dateTime = received.toISOString();
+      time.textContent = noticeDate.format(received);
+      metadata.append(time, " · ");
+    }
+    const state = document.createElement("span");
+    state.textContent = notice.readAt ? "Lida" : "Não lida";
+    metadata.append(state);
+    item.append(metadata);
+
     if (!notice.readAt) {
       const read = document.createElement("button");
       read.type = "button";
@@ -112,52 +156,103 @@ function showNotifications(items, token) {
         read.disabled = true;
         try {
           await request(`/api/notificacoes/${notice.id}/lida`, { method: "PATCH", token });
-          read.replaceWith(document.createTextNode(" · Lida"));
+          if (sessionStorage.getItem(SESSION_KEY) !== token || !item.isConnected) return;
+          state.textContent = "Lida";
+          read.remove();
+          unread -= 1;
+          updateCount();
+          feedback("Notificação marcada como lida.", "success");
+          item.tabIndex = -1;
+          item.focus();
         } catch (error) {
-          statusText.textContent = error.message;
+          if (sessionStorage.getItem(SESSION_KEY) !== token) return;
+          if (error.status === 401) expireSession();
+          else feedback("Não foi possível marcar como lida. Tente novamente.", "error");
           read.disabled = false;
         }
       });
-      item.append(" ", read);
-    } else {
-      item.append(" · Lida");
+      item.append(read);
     }
     notices.append(item);
   }
 }
 
+function expireSession() {
+  sessionStorage.removeItem(SESSION_KEY);
+  showSession(null);
+  const lead = login.elements.username;
+  lead.focus();
+  feedback("Sua sessão expirou. Entre novamente.", "error");
+}
+
+async function loadPanel(path, token, status, render, errorMessage) {
+  try {
+    const items = await request(path, { token });
+    if (sessionStorage.getItem(SESSION_KEY) !== token) return;
+    render(items, token);
+  } catch (error) {
+    if (sessionStorage.getItem(SESSION_KEY) !== token) return;
+    if (error.status === 401) expireSession();
+    else panelStatus(status, errorMessage, "error");
+  }
+}
+
 async function refresh() {
   const token = sessionStorage.getItem(SESSION_KEY);
+  if (token && refreshingToken === token) return;
+  const fromNotifications = location.hash === "#notificacoes";
   showSession(token);
-  if (!token) return;
-  const [sharing, notifications] = await Promise.allSettled([
-    request("/api/compartilhamentos/meus", { token }),
-    request("/api/notificacoes", { token }),
-  ]);
-  if (sessionStorage.getItem(SESSION_KEY) !== token) return;
-  if ([sharing, notifications].some(result => result.reason?.status === 401)) {
-    sessionStorage.removeItem(SESSION_KEY);
-    showSession(null);
-    statusText.textContent = "Sua sessão expirou. Entre novamente.";
+  if (!token) {
+    if (fromNotifications) feedback("Entre para ver suas notificações.");
     return;
   }
-  if (sharing.status === "fulfilled") showShares(sharing.value);
-  else shares.replaceChildren(entry("Compartilhamentos indisponíveis."));
-  if (notifications.status === "fulfilled") showNotifications(notifications.value, token);
-  else notices.replaceChildren(entry("Notificações indisponíveis."));
+
+  refreshingToken = token;
+  refreshButton.disabled = true;
+  panelStatus(shareStatus, "Carregando compartilhamentos…");
+  panelStatus(noticeStatus, "Carregando notificações…");
+  try {
+    await Promise.all([
+      loadPanel("/api/compartilhamentos/meus", token, shareStatus, showShares, "Compartilhamentos indisponíveis. Use Atualizar para tentar novamente."),
+      loadPanel("/api/notificacoes", token, noticeStatus, showNotifications, "Notificações indisponíveis. Use Atualizar para tentar novamente."),
+    ]);
+    if (fromNotifications && sessionStorage.getItem(SESSION_KEY) === token) {
+      notices.closest("section").scrollIntoView({ block: "nearest" });
+    }
+  } finally {
+    if (refreshingToken === token) {
+      refreshingToken = undefined;
+      refreshButton.disabled = false;
+    }
+  }
 }
 
 function onSubmit(form, submit) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    authButtons.forEach(button => { button.disabled = true; });
-    statusText.textContent = "";
+    const button = form.querySelector("button");
+    const label = button.textContent;
+    const fieldError = form.querySelector("[data-state=error]");
+    const field = form === login ? login.elements.mnemonic : register.elements.username;
+    authButtons.forEach(control => { control.disabled = true; });
+    button.textContent = "Aguarde…";
+    field.removeAttribute("aria-invalid");
+    fieldError.hidden = true;
+    feedback("");
     try {
       await submit(Object.fromEntries(new FormData(form)));
     } catch (error) {
-      statusText.textContent = error.message;
+      if (error.field) {
+        fieldError.textContent = error.message;
+        fieldError.hidden = false;
+        field.setAttribute("aria-invalid", "true");
+        field.focus();
+      } else {
+        feedback(error.name === "TimeoutError" ? "O serviço demorou a responder. Tente novamente." : error.message, "error");
+      }
     } finally {
-      authButtons.forEach(button => { button.disabled = false; });
+      button.textContent = label;
+      authButtons.forEach(control => { control.disabled = false; });
     }
   });
 }
@@ -165,7 +260,8 @@ function onSubmit(form, submit) {
 onSubmit(register, async ({ username }) => {
   const account = await saveCredential("cadastro", username);
   login.elements.username.value = account.username;
-  statusText.textContent = "Conta criada. Use a frase para entrar.";
+  feedback("Conta criada. Use a frase para entrar.", "success");
+  document.getElementById("mnemonic-heading").focus();
 });
 
 onSubmit(login, async ({ username, mnemonic }) => {
@@ -175,11 +271,12 @@ onSubmit(login, async ({ username, mnemonic }) => {
     const account = await saveCredential("migracao", username, normalized);
     login.elements.username.value = account.username;
     login.elements.mnemonic.value = "";
-    statusText.textContent = "Conta atualizada. Guarde a nova frase de 12 palavras e entre com ela.";
+    feedback("Conta atualizada. Guarde a nova frase de 12 palavras e entre com ela.", "success");
+    document.getElementById("mnemonic-heading").focus();
     return;
   }
   if (wordCount !== 12 || !Mnemonic.isValidMnemonic(normalized)) {
-    throw new Error("Frase mnemônica inválida.");
+    throw Object.assign(new Error("Frase mnemônica inválida."), { field: "mnemonic" });
   }
   const wallet = HDNodeWallet.fromPhrase(normalized, "", "m");
   const proof = await signChallenge(username, wallet);
@@ -188,11 +285,13 @@ onSubmit(login, async ({ username, mnemonic }) => {
   login.reset();
   pendingCredential = undefined;
   clearPhrase();
-  statusText.textContent = `Sessão iniciada como ${data.account.username}.`;
+  feedback(`Sessão iniciada como ${data.account.username}.`, "success");
+  showSession(data.token);
+  document.getElementById(location.hash === "#notificacoes" ? "notification-heading" : "account-heading").focus();
   await refresh();
 });
 
-document.getElementById("refresh-account").addEventListener("click", refresh);
+refreshButton.addEventListener("click", refresh);
 document.getElementById("logout").addEventListener("click", async event => {
   const button = event.currentTarget;
   button.disabled = true;
@@ -200,12 +299,22 @@ document.getElementById("logout").addEventListener("click", async event => {
     await request("/api/auth/logout", { method: "POST", token: sessionStorage.getItem(SESSION_KEY) });
     sessionStorage.removeItem(SESSION_KEY);
     showSession(null);
-    statusText.textContent = "Sessão encerrada.";
+    feedback("Sessão encerrada.", "success");
+    login.elements.username.focus();
   } catch (error) {
-    statusText.textContent = error.message;
+    if (error.status === 401) expireSession();
+    else feedback(error.message, "error");
   } finally {
     button.disabled = false;
   }
 });
 
-refresh();
+document.addEventListener("DOMContentLoaded", () => {
+  loadCompiledPosts().then(posts => {
+    for (const post of posts) articleTitles.set(post.slug, post.title);
+    document.querySelectorAll("[data-article-slug]").forEach(link => {
+      link.textContent = articleTitles.get(link.dataset.articleSlug) || link.textContent;
+    });
+  }).catch(() => { /* As listas continuam navegáveis com os slugs. */ });
+  refresh();
+});

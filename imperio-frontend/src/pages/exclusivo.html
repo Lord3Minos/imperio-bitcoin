@@ -4,57 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Imperivm Bitcoin — Conteúdo Exclusivo</title>
-    <link rel="stylesheet" href="../assets/css/style.css" />
+    <script src="/assets/js/appearance.js"></script>
+    <link rel="stylesheet" href="/assets/css/design-system.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
   </head>
   <body>
-    <header>
-      <nav class="site-nav" aria-label="Navegação principal">
-        <div class="nav-left">
-          <img
-            src="../assets/img/logo.png"
-            alt="Logo Imperivm Bitcoin"
-            class="logo"
-            loading="lazy"
-            width="44"
-            height="44"
-          />
-          <h1>Imperivm Bitcoin</h1>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="site-nav">
+        <a class="nav-left" href="index.html">Imperivm Bitcoin</a>
+        <div class="page-utilities">
+          <a href="conta.html#notificacoes">Notificações</a>
+          <a href="conta.html">Conta</a>
+          <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
         </div>
-
-        <button
-          class="nav-toggle"
-          aria-controls="nav-menu"
-          aria-expanded="false"
-          type="button"
-        >
-          <span class="sr-only">Abrir menu</span>
-          &#9776;
-        </button>
-
-        <ul class="nav-menu" id="nav-menu">
-          <li><a href="index.html">Início</a></li>
-          <li><a href="noticias.html">Notícias</a></li>
-          <li><a href="debates.html">Debates</a></li>
-          <li><a href="analises.html">Análises Técnicas</a></li>
-          <li><a href="mercado.html">Mercado</a></li>
-          <li><a href="comunidade.html">Comunidade</a></li>
-          <li>
-            <a href="exclusivo.html" class="active" aria-current="page">Conteúdo Exclusivo</a>
-          </li>
-        </ul>
+      </div>
+      <nav class="editorial-nav editorial-nav-inner" aria-label="Navegação editorial">
+        <!-- section-selector -->
       </nav>
     </header>
 
-    <main class="page" style="padding-top: 120px">
-      <section class="destaques reveal">
-        <h2>Conteúdo Exclusivo</h2>
-        <p>
-          Este link pode apontar para a Hubla/Telegram no futuro. Por enquanto,
-          esta página é um placeholder interno.
-        </p>
+    <main id="conteudo" tabindex="-1" class="page">
+      <section aria-labelledby="projeto-title">
+        <p class="section-eyebrow">Em preparação</p>
+        <h1 id="projeto-title">Conteúdo exclusivo</h1>
+        <p>O projeto editorial prevê dossiês temáticos, entrevistas e materiais de estudo para aprofundar os assuntos do jornal.</p>
+        <p>As publicações já disponíveis podem ser consultadas no <a href="noticias.html">acervo aberto</a>.</p>
       </section>
     </main>
 
-    <script type="module" src="../assets/js/script.js"></script>
+    <!-- site-footer -->
+
+    <script src="/assets/js/script.js" defer></script>
   </body>
 </html>
