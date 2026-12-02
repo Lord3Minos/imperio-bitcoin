@@ -11,10 +11,14 @@ import org.springframework.web.client.RestClient;
 import org.springframework.http.MediaType;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import org.springframework.test.web.client.RequestMatcher;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 
 class ScarTest {
+    private static RequestMatcher uri(String expected) {
+        return request -> assertEquals(expected, request.getURI().toString());
+    }
+
     @Test void historicalRootCountersAndDynamicBinding() {
         var ds=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";DB_CLOSE_DELAY=-1");
         new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(ds);
@@ -24,8 +28,8 @@ class ScarTest {
         var remote=new ServicosRemotos("http://editorial.test","http://cadastro.test","http://avisos.test","key","historico="+UUID.randomUUID());
         var builder=RestClient.builder().baseUrl("http://editorial.test");var mock=MockRestServiceServer.bindTo(builder).build();
         ReflectionTestUtils.setField(remote,"editorial",builder.build());
-        mock.expect(requestTo("http://editorial.test/api/posts/noticia")).andRespond(withSuccess("{\"category\":\"noticias\",\"authorId\":\"historico\"}",MediaType.APPLICATION_JSON));
-        mock.expect(requestTo("http://editorial.test/internal/editorial/authors/historico/account")).andExpect(header("X-Imperio-Internal","key"))
+        mock.expect(uri("http://editorial.test/api/posts/noticia")).andRespond(withSuccess("{\"category\":\"noticias\",\"authorId\":\"historico\"}",MediaType.APPLICATION_JSON));
+        mock.expect(uri("http://editorial.test/internal/editorial/authors/historico/account")).andExpect(request -> assertEquals("key", request.getHeaders().getFirst("X-Imperio-Internal")))
             .andRespond(withSuccess("{\"accountId\":\""+author+"\"}",MediaType.APPLICATION_JSON));
         assertEquals(author,remote.requireNewsAuthor(slug));mock.verify();
         var root=scar.create(author,slug,author,null);

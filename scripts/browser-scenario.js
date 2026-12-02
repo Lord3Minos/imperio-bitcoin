@@ -17,7 +17,7 @@
     $("main").append(a);
     a.click();
     await until(
-      () => $("[data-route]").dataset.route === url.split("?")[0],
+      () => $("[data-route]").dataset.route === url.split(/[?#]/)[0],
       url,
     );
   };
@@ -59,7 +59,7 @@
   let reload = false;
   audio.addEventListener("loadstart", () => (reload = true));
   $("[data-radio-show=minimized]").click();
-  await go("curia.html");
+  await go("curia.html#admissao");
   await until(() => !$("#admissao").hidden, "formulário");
   snapshot("admissao", "admissao");
   const form = $("#application-form");
@@ -88,7 +88,7 @@
   );
   await until(() => $("#application-state").textContent.includes("aprovada") && $("#notification-status").textContent.includes("Nenhuma"), "painéis da Conta");
   snapshot("conta-centurio", "account-heading");
-  await go("curia.html");
+  await go("curia.html#officium");
   await until(() => !$("#officium").hidden, "redação");
   const editor = $("#article-form");
   const transfer = new DataTransfer();
@@ -113,7 +113,6 @@
   editor.elements.markdown.dispatchEvent(new Event("input"));
   if ($("#curia-preview-content iframe") || $("#curia-preview-content a[href]"))
     throw new Error("política de conteúdo");
-  editor.querySelector("details").open = true;
   editor.elements.markdown.value = "## Bloco de referência\n\nUm registro **verificável**.";
   editor.elements.markdown.dispatchEvent(new Event("input"));
   snapshot("officium", "officium");
