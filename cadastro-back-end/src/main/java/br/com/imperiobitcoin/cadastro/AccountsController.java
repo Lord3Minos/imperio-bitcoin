@@ -49,14 +49,16 @@ public class AccountsController {
     }
 
     @GetMapping("/internal/sessao")
-    public Accounts.Identity identify(@RequestHeader(value = "Authorization", required = false) String authorization,
+    public SessionIdentity identify(@RequestHeader(value = "Authorization", required = false) String authorization,
                                       @RequestHeader(value = "X-Imperio-Internal", defaultValue = "") String key) {
         if (!MessageDigest.isEqual(keyHash, Credenciais.sha256(key))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return accounts.identify(authorization);
+        var account = accounts.identify(authorization);
+        return new SessionIdentity(account.id(), account.username(), accounts.isFounder(account.id()));
     }
 
+    record SessionIdentity(java.util.UUID id, String username, boolean founder) {}
     record Challenge(String username) {}
     record Registration(String username, String publicAddress, String nonce, String signature) {}
     record Login(String username, String nonce, String signature) {}

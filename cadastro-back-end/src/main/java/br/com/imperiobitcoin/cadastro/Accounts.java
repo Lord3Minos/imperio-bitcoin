@@ -40,6 +40,9 @@ public class Accounts {
     @Transactional
     public Registration register(String username, String publicAddress, String nonce, String signature) {
         String normalized = normalizeUsername(username);
+        if (java.util.Set.of("arthur_sandes", "arthur", "imperivm", "imperivm_bitcoin", "imperator").contains(normalized)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Nome institucional reservado");
+        }
         String address = normalizeAddress(publicAddress);
         authenticateChallenge(normalized, address, nonce, signature);
         UUID id = UUID.randomUUID();
@@ -113,6 +116,10 @@ public class Accounts {
             throw unauthorized();
         }
         return identities.get(0);
+    }
+
+    boolean isFounder(UUID id) {
+        return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT 1 FROM founding_account WHERE account_id=?)", Boolean.class, id));
     }
 
     public void logout(String authorization) {

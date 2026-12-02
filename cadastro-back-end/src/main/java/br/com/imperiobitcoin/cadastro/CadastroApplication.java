@@ -10,6 +10,14 @@ import java.util.Map;
 @SpringBootApplication
 public class CadastroApplication {
     public static void main(String[] args) {
+        if (java.util.Arrays.asList(args).contains("--provision-founder")) {
+            var app = new SpringApplication(CadastroApplication.class);
+            app.setWebApplicationType(org.springframework.boot.WebApplicationType.NONE);
+            try (var context = app.run(args)) {
+                context.getBean(FounderProvisioning.class).interactive();
+            }
+            return;
+        }
         SpringApplication.run(CadastroApplication.class, args);
     }
 }

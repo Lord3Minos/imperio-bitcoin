@@ -33,3 +33,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     account_id UUID NOT NULL REFERENCES accounts(id),
     expires_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS username_key VARCHAR(32) GENERATED ALWAYS AS (LOWER(TRIM(username)));
+CREATE UNIQUE INDEX IF NOT EXISTS accounts_username_key ON accounts(username_key);
+CREATE TABLE IF NOT EXISTS founding_account (
+    singleton INTEGER PRIMARY KEY CHECK (singleton=1),
+    account_id UUID NOT NULL UNIQUE REFERENCES accounts(id)
+);
