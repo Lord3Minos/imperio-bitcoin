@@ -34,9 +34,7 @@ public class ShareController {
     public ResponseEntity<List<ShareService.Share>> mine(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         UUID owner = remote.identify(authorization);
-        if (remote.isAuthor(owner)) {
-            shares.attachLegacyRoots(owner, remote.legacyPostsBy(owner, shares.legacyPostSlugs()));
-        }
+        shares.attachLegacyRoots(owner, remote.legacyPostsBy(owner, shares.legacyPostSlugs()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(shares.ownedBy(owner));
     }
 

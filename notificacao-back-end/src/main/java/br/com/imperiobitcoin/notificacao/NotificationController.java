@@ -59,15 +59,31 @@ public class NotificationController {
         }
     }
 
+    record EditorialEvent(UUID id,String event_type,UUID recipient,String subject,OffsetDateTime occurred_at) {}
+    @PostMapping("/internal/editorial-events")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void editorial(@RequestHeader(value="X-Imperio-Internal",defaultValue="") String key,@RequestBody EditorialEvent event) {
+        if (!MessageDigest.isEqual(internalKey.getBytes(StandardCharsets.UTF_8),key.getBytes(StandardCharsets.UTF_8)))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (event.id()==null || event.recipient()==null || event.occurred_at()==null || event.subject()==null || event.subject().length()>160 ||
+            event.event_type()==null || !java.util.Set.of("ADMISSION_SUBMITTED","ADMISSION_APPROVED","ADMISSION_REJECTED",
+            "EDITORIAL_CREDENTIAL_GRANTED","EDITORIAL_CREDENTIAL_REVOKED","ARTICLE_PUBLISHED").contains(event.event_type()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Evento editorial inválido");
+        try {
+            db.update("INSERT INTO notifications(id,recipient_id,post_slug,event_type,occurred_at) VALUES(?,?,?,?,?)",
+                    event.id(),event.recipient(),event.subject(),event.event_type(),event.occurred_at());
+        } catch (DuplicateKeyException delivered) { /* Reentrega do mesmo evento. */ }
+    }
+
     @GetMapping("/api/notificacoes")
     public ResponseEntity<List<Notification>> list(
             @RequestHeader(value = "Authorization", required = false) String authorization) {
         List<Notification> notices = db.query("""
-                SELECT id, share_id, post_slug, occurred_at, read_at FROM notifications
+                SELECT id, share_id, post_slug, occurred_at, read_at,event_type FROM notifications
                 WHERE recipient_id = ? ORDER BY occurred_at DESC, id FETCH FIRST 100 ROWS ONLY
                 """, (rs, row) -> new Notification(rs.getObject("id", UUID.class), rs.getObject("share_id", UUID.class),
                 rs.getString("post_slug"), rs.getObject("occurred_at", OffsetDateTime.class),
-                rs.getObject("read_at", OffsetDateTime.class)), identify(authorization));
+                rs.getObject("read_at", OffsetDateTime.class),rs.getString("event_type")), identify(authorization));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(notices);
     }
 
@@ -107,5 +123,5 @@ public class NotificationController {
 
     private record Identity(UUID id) {}
     record ViewEvent(UUID id, UUID recipientId, UUID shareId, String slug, OffsetDateTime occurredAt) {}
-    record Notification(UUID id, UUID shareId, String slug, OffsetDateTime occurredAt, OffsetDateTime readAt) {}
+    record Notification(UUID id, UUID shareId, String slug, OffsetDateTime occurredAt, OffsetDateTime readAt,String type) {}
 }

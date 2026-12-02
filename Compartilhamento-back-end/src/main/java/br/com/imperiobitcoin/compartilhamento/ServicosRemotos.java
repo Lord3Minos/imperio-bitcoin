@@ -78,16 +78,28 @@ class ServicosRemotos {
                 || post.path("_missing").asBoolean(false)) {
             throw newsNotFound();
         }
-        UUID author = authorAccounts.get(post.path("authorId").asString(""));
+        UUID author = resolveAuthor(post.path("authorId").asString(""));
         if (author == null) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "O autor editorial da notícia precisa de uma conta vinculada");
         }
         return author;
     }
 
-    boolean isAuthor(UUID account) {
-        return authorAccounts.containsValue(account);
+    private UUID resolveAuthor(String authorId) {
+        try {
+            var binding = editorial.get().uri("/internal/editorial/authors/{id}/account", authorId)
+                    .header("X-Imperio-Internal", internalKey).retrieve().body(Binding.class);
+            if (binding != null && binding.accountId() != null) return binding.accountId();
+            return authorAccounts.get(authorId);
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 404) return authorAccounts.get(authorId);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Vínculo editorial indisponível", ex);
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Editorial indisponível", ex);
+        }
     }
+
+    private record Binding(UUID accountId) {}
 
     List<String> legacyPostsBy(UUID author, List<String> legacySlugs) {
         if (legacySlugs.isEmpty()) {
@@ -104,8 +116,10 @@ class ServicosRemotos {
         var posts = new ArrayList<String>();
         for (JsonNode post : catalog == null ? List.<JsonNode>of() : catalog.path("posts")) {
             String slug = post.path("slug").asString("");
-            if (pending.contains(slug) && author.equals(authorAccounts.get(post.path("authorId").asString("")))) {
-                posts.add(slug);
+            if (pending.contains(slug)) {
+                try {
+                    if (author.equals(resolveAuthor(post.path("authorId").asString("")))) posts.add(slug);
+                } catch (ResponseStatusException unavailable) { return List.of(); }
             }
         }
         posts.sort(String::compareTo);

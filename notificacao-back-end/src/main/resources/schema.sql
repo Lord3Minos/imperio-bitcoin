@@ -8,3 +8,6 @@ CREATE TABLE IF NOT EXISTS notifications (
 );
 
 CREATE INDEX IF NOT EXISTS notifications_recipient ON notifications(recipient_id, occurred_at);
+
+ALTER TABLE notifications ALTER COLUMN share_id DROP NOT NULL;
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS event_type VARCHAR(48) DEFAULT 'SHARE_VIEW' NOT NULL;

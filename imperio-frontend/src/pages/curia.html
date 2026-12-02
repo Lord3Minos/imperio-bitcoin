@@ -11,46 +11,325 @@
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
     <header class="site-header">
       <div class="site-nav">
-        <a class="nav-left" href="index.html"><img class="brand-emblem" src="/assets/img/logo.png" width="34" height="34" alt="" /> Imperivm Bitcoin</a>
+        <a class="nav-left" href="index.html"
+          ><img
+            class="brand-emblem"
+            src="/assets/img/logo.png"
+            width="34"
+            height="34"
+            alt=""
+          />
+          Imperivm Bitcoin</a
+        >
         <div class="page-utilities">
           <a href="conta.html#notificacoes">Notificações</a>
           <a href="conta.html">Conta</a>
           <!-- radio-shortcut -->
-          <details class="appearance" data-appearance hidden><summary>Aparência</summary></details>
+          <details class="appearance" data-appearance hidden>
+            <summary>Aparência</summary>
+          </details>
         </div>
       </div>
-      <nav class="editorial-nav editorial-nav-inner" aria-label="Navegação editorial">
+      <nav
+        class="editorial-nav editorial-nav-inner"
+        aria-label="Navegação editorial"
+      >
         <!-- section-selector -->
       </nav>
     </header>
 
     <main id="conteudo" class="section curia" tabindex="-1">
       <header class="section-head">
-        <p class="section-eyebrow">Protótipo local</p>
+        <p class="section-eyebrow">Secretaria editorial</p>
         <h1 class="section-title">Curia Imperialis</h1>
-        <p class="section-subtitle">Importe, escreva e exporte rascunhos Markdown neste navegador.</p>
       </header>
-      <div class="curia-actions">
-        <label for="curia-import">Importar Markdown</label>
-        <input id="curia-import" type="file" accept=".md,.markdown,text/markdown,text/plain" />
-        <button class="ui-button" id="curia-save" type="button">Salvar rascunho</button>
-        <button class="ui-button ui-primary" id="curia-export" type="button">Exportar Markdown</button>
-      </div>
-      <p id="curia-status" class="account-message" role="status"></p>
-      <div class="curia-modes" aria-label="Área do rascunho">
-        <button class="ui-button" type="button" data-curia-mode="edit" aria-controls="curia-editor" aria-pressed="true">Editar</button>
-        <button class="ui-button" type="button" data-curia-mode="preview" aria-controls="curia-preview" aria-pressed="false">Prévia</button>
-      </div>
-      <div class="curia-workspace" data-mode="edit">
-        <section id="curia-editor" class="curia-editor" aria-labelledby="curia-field-label">
-          <label id="curia-field-label" for="curia-markdown">Markdown</label>
-          <textarea id="curia-markdown" rows="18" spellcheck="true" placeholder="# Título do rascunho"></textarea>
-        </section>
-        <section id="curia-preview" class="curia-preview" aria-labelledby="curia-preview-heading">
-          <h2 id="curia-preview-heading">Prévia</h2>
-          <div id="curia-preview-content" class="preview-paper"></div>
-        </section>
-      </div>
+      <p id="curia-status" role="status" class="account-message">
+        Consultando o Editorial…
+      </p>
+      <section id="edictum" class="card account-form">
+        <h2>Editais de admissão</h2>
+        <div id="notice-list"></div>
+      </section>
+      <p id="guest-link">
+        <a href="conta.html">Entrar em Conta</a> para acompanhar sua candidatura
+        ou acessar a redação.
+      </p>
+      <section id="admissao" class="card account-form" hidden>
+        <h2>Admissão à Curia</h2>
+        <p id="candidate-user"></p>
+        <div id="my-applications"></div>
+        <form id="application-form" class="curia-fields">
+          <label
+            >Modalidade<select name="mode">
+              <option value="exam">Examen · avaliação</option>
+              <option value="invite">Invitatio · convite</option>
+            </select></label
+          >
+          <label data-exam>Edital<select name="noticeId"></select></label>
+          <label data-invite hidden
+            >Código do convite<input name="code" autocomplete="off"
+          /></label>
+          <label
+            >Nome editorial ou pseudônimo<input
+              type="text"
+              name="name"
+              required
+              maxlength="100" /></label
+          ><label
+            >Apresentação biográfica<textarea
+              name="bio"
+              rows="3"
+              required
+              maxlength="3000"
+            ></textarea>
+          </label>
+          <label
+            >Experiência e formação (opcional)<input
+              type="text"
+              name="experience"
+              maxlength="500" /></label
+          ><label
+            >Portfólio (opcional)<input
+              type="text"
+              name="portfolio"
+              maxlength="500"
+          /></label>
+          <div data-exam>
+            <fieldset data-area-choices>
+              <legend>Áreas de competência</legend>
+            </fieldset>
+          </div>
+          <label
+            >Preferência de remuneração<select name="payment">
+              <option value="LATER">Definir posteriormente</option>
+              <option value="BTC">Exclusivamente Bitcoin</option>
+              <option value="FIAT">Exclusivamente moeda fiduciária</option>
+              <option value="BOTH">Bitcoin e moeda fiduciária</option>
+            </select></label
+          >
+          <label data-btc hidden
+            >Endereço público fictício de testnet<input
+              name="btc"
+              placeholder="tb1…"
+              maxlength="90"
+          /></label>
+          <label data-fiat hidden
+            >Identificação fictícia<select name="fiat">
+              <option value="PIX-DEMO">Pix demonstrativo · PIX-DEMO</option>
+              <option value="CONTA-DEMO">
+                Conta demonstrativa · CONTA-DEMO
+              </option>
+            </select></label
+          >
+          <fieldset data-exam>
+            <legend>Examen</legend>
+            <label
+              >Qual é sua área de especialização e por que deseja integrar a
+              Curia?<textarea
+                name="specialty"
+                rows="3"
+                required
+                maxlength="12000"
+              ></textarea>
+            </label>
+            <label
+              >Quais fontes utiliza para verificar a veracidade das
+              informações?<textarea
+                name="sources"
+                rows="3"
+                required
+                maxlength="12000"
+              ></textarea>
+            </label>
+            <label
+              >Como distingue uma opinião pessoal de uma afirmação
+              factual?<textarea
+                name="opinion"
+                rows="3"
+                required
+                maxlength="12000"
+              ></textarea>
+            </label>
+            <label
+              >Apresente uma breve produção editorial em Markdown sobre um tema
+              de sua competência.<textarea
+                name="sample"
+                rows="3"
+                required
+                maxlength="12000"
+              ></textarea>
+            </label>
+          </fieldset>
+          <label
+            ><input type="checkbox" name="commitment" required /> Assumo os
+            compromissos de integridade das informações, responsabilidade
+            autoral, verificação das fontes, independência intelectual e
+            declaração de conflitos de interesse.</label
+          >
+          <button class="ui-button ui-primary">Enviar</button>
+        </form>
+      </section>
+      <section id="administracao" class="card account-form" hidden>
+        <h2>Administração institucional</h2>
+        <details open>
+          <summary>Candidaturas</summary>
+          <div id="admin-applications"></div>
+        </details>
+        <details>
+          <summary>Editais oficiais</summary>
+          <form id="notice-form" class="curia-fields">
+            <label
+              >Documento<select name="id">
+                <option value="">Novo edital</option>
+              </select></label
+            >
+            <label
+              >Título<input type="text" name="title" required maxlength="180"
+            /></label>
+            <label
+              >Finalidade<textarea
+                name="purpose"
+                rows="3"
+                required
+                maxlength="2000"
+              ></textarea>
+            </label>
+            <label
+              >Critérios<textarea
+                name="criteria"
+                rows="3"
+                required
+                maxlength="2000"
+              ></textarea>
+            </label>
+            <label
+              >Modalidades<textarea
+                name="modalities"
+                rows="3"
+                required
+                maxlength="2000"
+              ></textarea>
+            </label>
+            <label
+              >Compromissos<textarea
+                name="commitments"
+                rows="3"
+                required
+                maxlength="2000"
+              ></textarea>
+            </label>
+            <fieldset data-area-choices>
+              <legend>Áreas de competência</legend>
+            </fieldset>
+            <label
+              ><input type="checkbox" name="open" checked /> Edital
+              aberto</label
+            >
+            <button class="ui-button">Publicar como Imperivm Bitcoin</button>
+          </form>
+        </details>
+        <details>
+          <summary>Convites</summary>
+          <form id="invite-form" class="curia-fields">
+            <label
+              >Validade em dias<input
+                type="number"
+                name="days"
+                required
+                min="1"
+                max="90"
+                value="7"
+            /></label>
+            <label
+              >Limite de utilizações<input
+                type="number"
+                name="uses"
+                required
+                min="1"
+                max="100"
+                value="1"
+            /></label>
+            <fieldset data-area-choices>
+              <legend>Áreas de competência</legend>
+            </fieldset>
+            <button class="ui-button">Emitir convite Centurio</button>
+          </form>
+          <output id="invite-code" aria-live="polite"></output>
+          <div id="admin-invites"></div>
+        </details>
+        <details>
+          <summary>Credenciais editoriais</summary>
+          <div id="admin-credentials"></div>
+        </details>
+      </section>
+      <section id="publicacoes" class="card account-form" hidden>
+        <h2>Minhas publicações</h2>
+        <div id="article-list"></div>
+        <button type="button" id="new-draft" class="ui-button">
+          Novo rascunho
+        </button>
+      </section>
+      <section id="officium" hidden>
+        <h2>Officium Editoriale</h2>
+        <form id="article-form" class="card account-form curia-fields">
+          <label
+            >Título<input
+              type="text"
+              name="title"
+              required
+              maxlength="180" /></label
+          ><label
+            >Resumo editorial<textarea
+              name="excerpt"
+              rows="3"
+              maxlength="1000"
+            ></textarea>
+          </label>
+          <label>Autoria<select name="authorId"></select></label
+          ><label>Categoria<select name="category"></select></label
+          ><label>Área autorizada<select name="area"></select></label>
+          <label
+            >Tags (separadas por vírgulas)<input type="text" name="tags"
+          /></label>
+          <div
+            id="tag-options"
+            class="curia-actions"
+            aria-label="Tags disponíveis"
+          ></div>
+          <label
+            >Imagem de capa (opcional)<input
+              type="text"
+              name="coverImage"
+              placeholder="/assets/img/…"
+          /></label>
+          <label
+            >Importar Markdown<input
+              id="curia-import"
+              type="file"
+              accept=".md,.markdown,text/markdown,text/plain"
+          /></label>
+          <label for="curia-markdown">Corpo Markdown</label
+          ><textarea
+            id="curia-markdown"
+            name="markdown"
+            rows="15"
+            maxlength="250000"
+          ></textarea>
+          <details>
+            <summary>Prévia renderizada</summary>
+            <div id="curia-preview-content" class="preview-paper"></div>
+          </details>
+          <div class="curia-actions">
+            <button class="ui-button" id="curia-save">Salvar rascunho</button>
+            <button class="ui-button ui-primary" name="publish" value="yes">
+              Publicar artigo
+            </button>
+            <button type="button" class="ui-button" id="curia-export">
+              Exportar Markdown
+            </button>
+          </div>
+        </form>
+      </section>
     </main>
 
     <!-- site-footer -->

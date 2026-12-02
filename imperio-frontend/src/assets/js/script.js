@@ -1,3 +1,4 @@
+import { renderMarkdown } from "./editorial-markdown.js";
 import { mountReadingTools } from "./reading.js";
 
 /* Imperivm Bitcoin — scripts base
@@ -132,7 +133,8 @@ export async function loadCompiledPosts(signal) {
 
 export async function loadAuthors(signal) {
   try {
-    const res = await fetch(AUTHORS_URL, { cache: "no-store", signal: withTimeout(signal, 3000) });
+    let res = await fetch("/api/editorial/authors", { cache: "no-store", signal: withTimeout(signal, 2500) }).catch(() => null);
+    if (!res?.ok || !res.headers.get("Content-Type")?.includes("json")) res = await fetch(AUTHORS_URL, { cache: "no-store", signal: withTimeout(signal, 3000) });
     if (!res.ok) return [];
     const data = await res.json();
     const arr = Array.isArray(data.authors) ? data.authors : [];
@@ -790,7 +792,8 @@ function mountPost(root, signal) {
     document.title = `${post.title || "Post"} — Imperivm Bitcoin`;
 
     const html = !post._missing && post.contentHtml || "<p>O texto desta publicação está indisponível.</p>";
-    if (el.content) el.content.innerHTML = html;
+    if (el.content && typeof post.markdown === "string" && !post._missing) el.content.replaceChildren(renderMarkdown(post.markdown));
+    else if (el.content) el.content.innerHTML = html;
 
     prepareArticleContent();
 

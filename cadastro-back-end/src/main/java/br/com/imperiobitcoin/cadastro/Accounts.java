@@ -40,7 +40,7 @@ public class Accounts {
     @Transactional
     public Registration register(String username, String publicAddress, String nonce, String signature) {
         String normalized = normalizeUsername(username);
-        if (java.util.Set.of("arthur_sandes", "arthur", "imperivm", "imperivm_bitcoin", "imperator").contains(normalized)) {
+        if (java.util.Set.of("arthursandes", "arthur", "imperivm", "imperium", "imperivmbitcoin", "imperiumbitcoin", "imperiobitcoin", "imperator").contains(normalized.replace("_", ""))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Nome institucional reservado");
         }
         String address = normalizeAddress(publicAddress);
@@ -59,7 +59,7 @@ public class Accounts {
     @Transactional
     public Login login(String username, String nonce, String signature) {
         String normalized = normalizeUsername(username);
-        var account = db.query("SELECT id, public_address FROM accounts WHERE username = ? AND public_address IS NOT NULL",
+        var account = db.query("SELECT id, public_address FROM accounts WHERE username_key = ? AND public_address IS NOT NULL",
                 (rs, row) -> new AccountKey(rs.getObject("id", UUID.class), rs.getString("public_address")), normalized)
                 .stream().findFirst().orElseThrow(Accounts::unauthorized);
         authenticateChallenge(normalized, account.address(), nonce, signature);
@@ -84,7 +84,7 @@ public class Accounts {
             throw unauthorized();
         }
 
-        var account = db.query("SELECT id, salt, mnemonic_hash FROM accounts WHERE username = ? AND public_address IS NULL",
+        var account = db.query("SELECT id, salt, mnemonic_hash FROM accounts WHERE username_key = ? AND public_address IS NULL",
                 (rs, row) -> new LegacyAccount(rs.getObject("id", UUID.class), rs.getBytes("salt"),
                         rs.getBytes("mnemonic_hash")), normalized).stream().findFirst().orElse(null);
         byte[] hash = Credenciais.legacyMnemonicHash(phrase, account == null ? dummySalt : account.salt());

@@ -6,6 +6,7 @@ const proxy = {
   '/api/auth': { target: process.env.CADASTRO_URL || 'http://127.0.0.1:8081' },
   '/api/compartilhamentos': { target: process.env.COMPARTILHAMENTO_URL || 'http://127.0.0.1:8082' },
   '/api/notificacoes': { target: process.env.NOTIFICACAO_URL || 'http://127.0.0.1:8083' },
+  '/api/editorial': { target: process.env.EDITORIAL_URL || 'http://127.0.0.1:8080' },
   '/api/posts': { target: process.env.EDITORIAL_URL || 'http://127.0.0.1:8080' },
 };
 

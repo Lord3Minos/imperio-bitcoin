@@ -54,6 +54,10 @@ export function mountAccount(root, signal) {
     guest.hidden = Boolean(token);
     member.hidden = !token;
     if (!token) {
+      byId("institution-profile").replaceChildren();
+      byId("institution-tools").replaceChildren();
+      byId("application-state").textContent = "";
+      byId("institution-status").textContent = "";
       shares.replaceChildren();
       notices.replaceChildren();
     }
@@ -146,9 +150,17 @@ export function mountAccount(root, signal) {
     };
     updateCount();
     for (const notice of items) {
-      const item = entry("Nova visualização de ");
+      const labels = { ADMISSION_SUBMITTED: "Candidatura recebida", ADMISSION_APPROVED: "Candidatura aprovada",
+        ADMISSION_REJECTED: "Candidatura rejeitada", EDITORIAL_CREDENTIAL_GRANTED: "Credencial editorial concedida",
+        EDITORIAL_CREDENTIAL_REVOKED: "Credencial editorial revogada", ARTICLE_PUBLISHED: "Artigo publicado" };
+      const item = entry(labels[notice.type] || "Nova visualização de ");
       const received = new Date(notice.occurredAt);
-      item.append(newsLink(notice.slug, notice.shareId));
+      if (notice.shareId) item.append(newsLink(notice.slug, notice.shareId));
+      else if (notice.type === "ARTICLE_PUBLISHED") {
+        const link = document.createElement("a"); link.href = "post.html?slug=" + encodeURIComponent(notice.slug);
+        link.textContent = articleTitles.get(notice.slug) || notice.slug;
+        item.append(" · ", link);
+      }
       const metadata = document.createElement("p");
       metadata.className = "account-metrics";
       if (Number.isFinite(received.getTime())) {
@@ -192,6 +204,24 @@ export function mountAccount(root, signal) {
     }
   }
 
+  function showInstitution(member) {
+    byId("institution-status").textContent = member.publicName + " · " + member.rank;
+    const profile = byId("institution-profile");
+    profile.textContent = "Usuário " + member.username + " · " + (member.rank === "CIVIS" ? "Sem credencial editorial" : "Credencial editorial ativa") +
+      (member.areas.length ? " · Áreas: " + member.areas.join(", ") : "") + " · Permissões: " + member.permissions.join(", ");
+    const tools = byId("institution-tools");
+    const items = [["Edital", "edictum"]];
+    if (member.rank === "CIVIS") items.push(["Candidatura e convite", "admissao"]);
+    else items.push(["Criar artigo", "officium"], ["Rascunhos e publicações", "publicacoes"]);
+    if (member.rank === "IMPERATOR") items.push(["Administração institucional", "administracao"]);
+    tools.replaceChildren(...items.map(([label, id]) => {
+      const link = document.createElement("a");
+      link.href = "curia.html#" + id;
+      link.textContent = label;
+      return link;
+    }));
+  }
+
   function expireSession() {
     sessionStorage.removeItem(SESSION_KEY);
     showSession(null);
@@ -228,6 +258,11 @@ export function mountAccount(root, signal) {
     panelStatus(noticeStatus, "Carregando notificações…");
     try {
       await Promise.all([
+        loadPanel("/api/editorial/me", token, byId("institution-status"), showInstitution, "Identidade editorial indisponível."),
+        loadPanel("/api/editorial/admission/applications/me", token, byId("application-state"), items => {
+          const states = { PENDING: "em avaliação", APPROVED: "aprovada", REJECTED: "rejeitada", WITHDRAWN: "retirada" };
+          byId("application-state").textContent = items.length ? "Candidatura " + states[items[0].status] : "Sem candidatura registrada.";
+        }, "Consulta de candidaturas indisponível."),
         loadPanel("/api/compartilhamentos/meus", token, shareStatus, showShares, "Compartilhamentos indisponíveis. Use Atualizar para tentar novamente."),
         loadPanel("/api/notificacoes", token, noticeStatus, showNotifications, "Notificações indisponíveis. Use Atualizar para tentar novamente."),
       ]);

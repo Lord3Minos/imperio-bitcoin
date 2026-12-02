@@ -16,7 +16,7 @@ function mountPage(route, signal) {
   }
   if (route.dataset.route === "curia.html") {
     mounts.push(import("./curia.js").then(({ mountCuria }) => {
-      if (!signal.aborted) mountCuria(route, signal);
+      if (!signal.aborted) return mountCuria(route, signal);
     }));
   }
   return Promise.all(mounts);

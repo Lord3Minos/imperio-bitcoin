@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 class ConflictHandler {
     @ExceptionHandler(DuplicateKeyException.class)
     ProblemDetail duplicate() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,"Nome, identificador ou operação já registrado");
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT, "Nome, identificador ou operação já registrado");
     }
 }

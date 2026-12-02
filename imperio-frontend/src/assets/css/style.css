@@ -247,3 +247,18 @@ form.account-form button { justify-self: start; margin-top: .45rem; }
 .share-metrics dt { color: var(--color-text-muted); font-size: .76rem; }
 .share-metrics dd { color: var(--color-accent); font: 1.3rem/1.35 var(--font-data); font-variant-numeric: tabular-nums; }
 .share-metrics .metric-unavailable { color: var(--color-text-muted); font-size: .85rem; }
+
+.curia > section { margin-block: 1.5rem; }
+.curia-fields, .curia-fields label:not(:has([type=checkbox])) { display: grid; gap: .45rem; }
+.curia-fields { gap: 1rem; }
+.curia-fields :is(input:not([type=checkbox]), select, textarea) { width: 100%; min-width: 0; }
+.curia-fields fieldset, #administracao fieldset { display: grid; gap: .5rem; min-width: 0; border: 1px solid var(--color-rule); }
+.curia-fields textarea { resize: vertical; }
+.curia details { padding-block: .6rem; }
+.curia summary { cursor: pointer; font-weight: 600; }
+.curia output { overflow-wrap: anywhere; }
+.curia #curia-markdown { font-family: var(--font-data); }
+.curia [hidden] { display: none; }
+
+.curia-fields input[type=checkbox] { display: inline-block; width: auto; }
+.curia .curia-fields label { margin-block: .2rem; }
