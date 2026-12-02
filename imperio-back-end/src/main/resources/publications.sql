@@ -44,3 +44,13 @@ CREATE INDEX IF NOT EXISTS media_owner
 
 CREATE INDEX IF NOT EXISTS media_article_reference
     ON article_media(media_id);
+
+-- A revisão privada usa a versão pública como base e possui seu próprio contador.
+CREATE TABLE IF NOT EXISTS article_working_revisions (
+    article_id VARCHAR(64) PRIMARY KEY REFERENCES articles(id),
+    base_version INT NOT NULL,
+    review_version INT NOT NULL,
+    operator_id UUID NOT NULL REFERENCES editorial_credentials(account_id),
+    metadata CHARACTER LARGE OBJECT NOT NULL,
+    markdown CHARACTER LARGE OBJECT NOT NULL
+);

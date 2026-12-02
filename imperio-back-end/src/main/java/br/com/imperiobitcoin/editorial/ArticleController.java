@@ -45,4 +45,22 @@ class ArticleController {
         var who = sessions.verify(token);
         return articles.transition(who, id, false);
     }
+    @GetMapping("/{id}/revision")
+    Object review(@RequestHeader(value = "Authorization", required = false) String token, @PathVariable String id) {
+        return articles.review(sessions.verify(token), id);
+    }
+    @PutMapping("/{id}/revision")
+    Object saveReview(@RequestHeader(value = "Authorization", required = false) String token, @PathVariable String id,
+        @RequestBody JsonNode body) {
+        return articles.saveReview(sessions.verify(token), id, body);
+    }
+    @PostMapping("/{id}/revision/publish")
+    Object publishReview(@RequestHeader(value = "Authorization", required = false) String token, @PathVariable String id,
+        @RequestBody JsonNode body) {
+        return articles.publishReview(sessions.verify(token), id, body);
+    }
+    @GetMapping("/{id}/history")
+    Object history(@RequestHeader(value = "Authorization", required = false) String token, @PathVariable String id) {
+        return articles.history(sessions.verify(token), id);
+    }
 }
