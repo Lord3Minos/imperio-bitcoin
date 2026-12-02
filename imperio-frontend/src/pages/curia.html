@@ -308,17 +308,41 @@
               type="file"
               accept=".md,.markdown,text/markdown,text/plain"
           /></label>
-          <label for="curia-markdown">Corpo Markdown</label
-          ><textarea
-            id="curia-markdown"
-            name="markdown"
-            rows="15"
-            maxlength="250000"
-          ></textarea>
-          <details>
-            <summary>Prévia renderizada</summary>
-            <div id="curia-preview-content" class="preview-paper"></div>
-          </details>
+          <div class="curia-writing-workspace" data-view="split">
+            <div class="curia-editor-view" role="group"
+                 aria-label="Modo de edição">
+
+              <button type="button" class="ui-button"
+                      data-curia-view="source"
+                      aria-pressed="false">Markdown</button>
+
+              <button type="button" class="ui-button"
+                      data-curia-view="split"
+                      aria-pressed="true">Dividido</button>
+
+              <button type="button" class="ui-button"
+                      data-curia-view="preview"
+                      aria-pressed="false">Prévia</button>
+            </div>
+
+            <div class="curia-editor-columns">
+              <div class="curia-source-pane">
+                <label for="curia-markdown">Corpo Markdown</label>
+                <textarea
+                  id="curia-markdown"
+                  name="markdown"
+                  rows="20"
+                  maxlength="250000"
+                ></textarea>
+              </div>
+
+              <div class="curia-preview-pane">
+                <p class="curia-pane-label">Prévia editorial</p>
+                <div id="curia-preview-content"
+                     class="preview-paper"></div>
+              </div>
+            </div>
+          </div>
           <div class="curia-actions">
             <button class="ui-button" id="curia-save">Salvar rascunho</button>
             <button class="ui-button ui-primary" name="publish" value="yes">

@@ -1,0 +1,10 @@
+.git
+**/target
+**/node_modules
+**/dist
+**/data
+**/.env*
+**/secrets
+**/*.mv.db
+**/*.log
+**/docs/evidencias

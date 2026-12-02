@@ -18,3 +18,29 @@ CREATE TABLE IF NOT EXISTS tags(id VARCHAR(100) PRIMARY KEY,label VARCHAR(80) NO
 CREATE TABLE IF NOT EXISTS article_tags(article_id VARCHAR(64) REFERENCES articles(id),tag VARCHAR(100) REFERENCES tags(id),PRIMARY KEY(article_id,tag));
 CREATE TABLE IF NOT EXISTS export_queue(singleton INT PRIMARY KEY CHECK(singleton=1), dirty BOOLEAN NOT NULL);
 INSERT INTO export_queue SELECT 1,TRUE WHERE NOT EXISTS(SELECT 1 FROM export_queue);
+
+
+-- PERFECTIO III - Tabularium
+
+CREATE TABLE IF NOT EXISTS editorial_media (
+    id UUID PRIMARY KEY,
+    owner_id UUID NOT NULL REFERENCES editorial_credentials(account_id),
+    filename VARCHAR(255) NOT NULL,
+    content_type VARCHAR(32) NOT NULL,
+    content BINARY LARGE OBJECT NOT NULL,
+    size_bytes BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE
+        DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS article_media (
+    article_id VARCHAR(160) NOT NULL REFERENCES articles(id),
+    media_id UUID NOT NULL REFERENCES editorial_media(id),
+    PRIMARY KEY(article_id, media_id)
+);
+
+CREATE INDEX IF NOT EXISTS media_owner
+    ON editorial_media(owner_id);
+
+CREATE INDEX IF NOT EXISTS media_article_reference
+    ON article_media(media_id);

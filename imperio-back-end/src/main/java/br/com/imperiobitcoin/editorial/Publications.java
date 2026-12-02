@@ -124,8 +124,9 @@ class Publications {
         require(
             data.db.queryForList("SELECT id FROM categories", String.class).contains(cat), "Categoria inválida");
         require(cover.isEmpty()
+                || EditorialMedia.isReference(cover)
                 || cover.matches("/assets/img/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.(?:png|jpe?g|webp|avif)"),
-            "Capa deve ser uma imagem local do portal");
+            "Capa deve ser uma imagem do portal ou do Tabularium");
         String id = existing == null ? UUID.randomUUID().toString() : existing;
         var meta = data.json.createObjectNode()
                        .put("title", title)
@@ -153,6 +154,7 @@ class Publications {
                            + "CURRENT_TIMESTAMP WHERE id=?",
                 author, user.id(), cat, area, md, id);
         }
+        EditorialMedia.bind(data.db, id, user.id(), cover, md);
         meta.set("tags", data.json.valueToTree(setTags(id, body.path("tags"))));
         data.db.update("UPDATE articles SET metadata=? WHERE id=?", meta.toString(), id);
         return revision(id, user.id());

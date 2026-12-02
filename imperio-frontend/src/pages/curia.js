@@ -1,5 +1,8 @@
 import { editorialClient } from "./curia-api.js";
-import { renderMarkdown } from "../assets/js/editorial-markdown.js";
+import {
+  renderMarkdown,
+  configureEditorialImage
+} from "../assets/js/editorial-markdown.js";
 
 const states = {
   DRAFT: "Rascunho",
@@ -272,11 +275,72 @@ export async function mountCuria(root, signal) {
       roster.append(panel);
     }
   }
-  const preview = () =>
+  let previewController;
+  let coverController;
+  let previewTimer;
+  let draftEpoch = 0;
+
+  const preview = () => {
+    clearTimeout(previewTimer);
+    previewController?.abort();
+    previewController = new AbortController();
+
     byId("curia-preview-content").replaceChildren(
-      renderMarkdown(editor.elements.markdown.value),
+      renderMarkdown(editor.elements.markdown.value, {
+        privateMedia: true,
+        signal: AbortSignal.any([
+          signal,
+          previewController.signal
+        ])
+      })
     );
+  };
+
+  function previewCover() {
+    coverController?.abort();
+    coverController = new AbortController();
+
+    const container = byId("curia-cover-preview");
+
+    if (!container) return;
+
+    container.replaceChildren();
+
+    const src = editor.elements.coverImage.value.trim();
+
+    if (!src) {
+      container.hidden = true;
+      return;
+    }
+
+    const img = element("img");
+    img.alt = "Previa da capa editorial";
+
+    container.hidden = !configureEditorialImage(
+      img,
+      src,
+      {
+        privateMedia: true,
+        signal: AbortSignal.any([
+          signal,
+          coverController.signal
+        ])
+      }
+    );
+
+    if (!container.hidden) {
+      container.append(img);
+    }
+  }
+
+  signal.addEventListener("abort", () => {
+    clearTimeout(previewTimer);
+    previewController?.abort();
+    coverController?.abort();
+  }, { once: true });
+
   function openDraft(post) {
+    draftEpoch++;
     current = post;
     editor.reset();
     for (const key of [
@@ -292,24 +356,63 @@ export async function mountCuria(root, signal) {
     }
     editor.elements.tags.value = post?.tags?.join(", ") || "";
     preview();
+    previewCover();
   }
   async function listArticles() {
     const posts = await api("/articles/me");
     const list = byId("article-list");
+
     list.replaceChildren();
-    if (!posts.length) list.append(element("p", "Você ainda não tem artigos."));
+    list.classList.add("curia-publication-grid");
+
+    const categoryLabels = {
+      noticias: "Notícias",
+      analises: "Análises Técnicas",
+      debates: "Debates",
+      mercado: "Mercado"
+    };
+
+    if (!posts.length) {
+      list.append(element("p", "Você ainda não tem artigos."));
+    }
+
     for (const p of posts) {
-      const row = element("p", p.title + " · " + states[p.state] + " ");
-      if (p.state === "DRAFT")
-        action(row, "Editar", async () => {
+      const row = element("article");
+      row.className = "curia-publication-card";
+
+      const metadata = element("div");
+      metadata.className = "curia-publication-meta";
+
+      const category = element(
+        "span", categoryLabels[p.category] || p.category || "Editorial"
+      );
+
+      const state = element("span", states[p.state] || p.state);
+      state.className = "curia-publication-state";
+      state.dataset.state = p.state;
+
+      metadata.append(category, state);
+
+      const title = element("h3", p.title);
+
+      const controls = element("div");
+      controls.className = "curia-publication-actions";
+
+      if (p.state === "DRAFT") {
+        action(controls, "Editar rascunho", async () => {
           openDraft(await api("/articles/" + p.id));
           editor.elements.title.focus();
         });
+      }
+
       if (p.state === "PUBLISHED") {
-        const link = element("a", "Ler");
+        const link = element("a", "Ler publicação");
+        link.className = "ui-button";
         link.href = "post.html?slug=" + encodeURIComponent(p.slug);
-        row.append(link, " ");
-        action(row, "Arquivar", async () => {
+
+        controls.append(link);
+
+        action(controls, "Arquivar", async () => {
           if (confirm("Arquivar esta publicação e retirá-la do catálogo?")) {
             await api("/articles/" + p.id + "/archive", "POST");
             await listArticles();
@@ -317,9 +420,354 @@ export async function mountCuria(root, signal) {
           }
         });
       }
+
+      row.append(metadata, title, controls);
       list.append(row);
     }
   }
+
+  function installMarkdownToolbar() {
+    const field = editor.elements.markdown;
+
+    if (editor.querySelector(".curia-markdown-toolbar")) return;
+
+    const toolbar = element("div");
+    toolbar.className = "curia-markdown-toolbar";
+    toolbar.setAttribute("role", "group");
+    toolbar.setAttribute("aria-label", "Formatação Markdown");
+
+    function insert(before, after = "", placeholder = "Texto") {
+      const start = field.selectionStart;
+      const end = field.selectionEnd;
+
+      const selected =
+        field.value.slice(start, end) || placeholder;
+
+      const replacement = before + selected + after;
+
+      field.setRangeText(replacement, start, end, "end");
+      field.focus();
+
+      field.setSelectionRange(
+        start + before.length,
+        start + before.length + selected.length
+      );
+
+      preview();
+    }
+
+    const tools = [
+      ["H1", "Título principal", "# ", "", "Título"],
+      ["H2", "Título de seção", "## ", "", "Seção"],
+      ["H3", "Subseção", "### ", "", "Subseção"],
+      ["B", "Negrito", "**", "**", "Texto"],
+      ["I", "Itálico", "*", "*", "Texto"],
+      ["❝", "Citação", "> ", "", "Citação"],
+      ["• Lista", "Lista", "- ", "", "Item"],
+      ["1. Lista", "Lista numerada", "1. ", "", "Item"],
+      ["Link", "Hiperlink", "[", "](https://)", "Descrição"],
+      ["</>", "Código", "`", "`", "codigo"],
+      ["―", "Separador", "\\n---\\n", "", ""]
+    ];
+
+    for (const [label, description, before, after, placeholder] of tools) {
+      const button = element("button", label);
+
+      button.type = "button";
+      button.className = "curia-markdown-tool";
+      button.title = description;
+      button.setAttribute("aria-label", description);
+
+      button.addEventListener("click", () => {
+        insert(before, after, placeholder);
+      }, { signal });
+
+      toolbar.append(button);
+    }
+
+
+    const imageButton = element("button", "Imagem");
+    imageButton.type = "button";
+    imageButton.className = "curia-markdown-tool";
+    imageButton.title = "Inserir imagem externa";
+    imageButton.setAttribute(
+      "aria-label", "Inserir imagem externa"
+    );
+
+    imageButton.addEventListener("click", () => {
+      const value = window.prompt(
+        "Endereço HTTPS da imagem:"
+      );
+
+      if (!value) return;
+
+      let url;
+
+      try {
+        url = new URL(value);
+
+        if (
+          url.protocol !== "https:" ||
+          url.username ||
+          url.password
+        ) {
+          throw new Error();
+        }
+      } catch {
+        message("Informe uma URL HTTPS válida.", "error");
+        return;
+      }
+
+      const description = window.prompt(
+        "Descrição da imagem:", "Imagem editorial"
+      );
+
+      if (description === null) return;
+
+      const alt = description.replace(
+        /[\\\[\]]/g, "\\$&"
+      ).replace(/[\r\n]/g, " ");
+
+      const markdown =
+        "\n\n![" + alt + "](<" + url.href + ">)\n\n";
+
+      field.setRangeText(
+        markdown,
+        field.selectionStart,
+        field.selectionEnd,
+        "end"
+      );
+
+      field.focus();
+      preview();
+
+    }, { signal });
+
+    toolbar.append(imageButton);
+
+    const container = field.closest("label") || field;
+    container.before(toolbar);
+  }
+
+  function installMediaControls() {
+    if (byId("curia-cover-preview")) return;
+
+    const cover = editor.elements.coverImage;
+    const field = editor.elements.markdown;
+    const toolbar = editor.querySelector(
+      ".curia-markdown-toolbar"
+    );
+
+    cover.placeholder = "Envie ou selecione uma imagem do acervo";
+
+    const controls = element("div");
+    controls.className = "curia-media-controls";
+
+    const coverPreview = element("div");
+    coverPreview.id = "curia-cover-preview";
+    coverPreview.hidden = true;
+
+    const library = element("div");
+    library.className = "curia-media-library";
+
+    const title = element("h3", "Tabularium");
+    const hint = element(
+      "p", "Reutilize as imagens do seu acervo editorial."
+    );
+
+    const select = element("select");
+    select.setAttribute("aria-label", "Selecionar imagem do acervo");
+
+    const libraryActions = element("div");
+    libraryActions.className = "curia-actions";
+
+    const media = new Map();
+
+    async function refreshLibrary(selected = "") {
+      try {
+        const items = await api("/media/mine");
+
+        media.clear();
+        select.replaceChildren();
+
+        option(select, "", "Selecionar imagem");
+
+        for (const item of items) {
+          media.set(item.url, item);
+          option(select, item.url, item.filename);
+        }
+
+        select.value = selected;
+
+      } catch {
+        select.replaceChildren();
+        option(select, "", "Acervo indisponivel");
+      }
+    }
+
+    function makeButton(label, handler) {
+      const button = element("button", label);
+
+      button.type = "button";
+      button.className = "ui-button";
+
+      button.addEventListener("click", handler, { signal });
+
+      return button;
+    }
+
+    function useMedia(item, destination) {
+      if (!item) {
+        message("Selecione uma imagem.", "error");
+        return;
+      }
+
+      if (destination === "cover") {
+        cover.value = item.url;
+        previewCover();
+
+      } else {
+        const alt = String(item.filename || "Imagem editorial")
+          .replace(/[\\\[\]\r\n]/g, " ");
+
+        field.setRangeText(
+          "\n\n![" + alt + "](" + item.url + ")\n\n",
+          field.selectionStart,
+          field.selectionEnd,
+          "end"
+        );
+
+        field.focus();
+        preview();
+      }
+    }
+
+    libraryActions.append(
+      makeButton("Usar como capa", () => {
+        useMedia(media.get(select.value), "cover");
+      }),
+      makeButton("Inserir no texto", () => {
+        useMedia(media.get(select.value), "body");
+      }),
+      makeButton("Atualizar acervo", () => {
+        void refreshLibrary(select.value);
+      })
+    );
+
+    library.append(title, hint, select, libraryActions);
+
+    function uploadControl(parent, label, destination) {
+      const input = element("input");
+      input.type = "file";
+      input.accept = "image/jpeg,image/png";
+      input.hidden = true;
+
+      const button = makeButton(label, () => {
+        if (!editor.dataset.mediaBusy) {
+          input.click();
+        }
+      });
+
+      input.addEventListener("change", async () => {
+        const file = input.files[0];
+
+        if (!file) return;
+
+        if (
+          editor.dataset.mediaBusy ||
+          editor.dataset.busy
+        ) {
+          input.value = "";
+          return;
+        }
+
+        const token = sessionStorage.getItem("imperio.session");
+        const epoch = draftEpoch;
+
+        if (!token) {
+          message("Entre em Conta para continuar.", "error");
+          input.value = "";
+          return;
+        }
+
+        editor.dataset.mediaBusy = "true";
+        button.disabled = true;
+
+        try {
+          if (file.size > 2 * 1024 * 1024) {
+            throw new Error("A imagem deve ter ate 2 MiB.");
+          }
+
+          const payload = new FormData();
+          payload.append("file", file);
+
+          message("Enviando imagem ao Tabularium...");
+
+          const response = await fetch("/api/editorial/media", {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + token
+            },
+            body: payload,
+            signal: AbortSignal.any([
+              signal,
+              AbortSignal.timeout(30000)
+            ])
+          });
+
+          const result = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            throw new Error(
+              result.detail ||
+              "Falha no upload. HTTP " + response.status
+            );
+          }
+
+          signal.throwIfAborted();
+
+          if (
+            sessionStorage.getItem("imperio.session") !== token
+          ) return;
+
+          if (draftEpoch === epoch) {
+            useMedia(result, destination);
+            message("Imagem inserida. Salve o rascunho.", "success");
+          } else {
+            message("Imagem enviada ao acervo.", "success");
+          }
+
+          await refreshLibrary(result.url);
+
+        } catch (error) {
+          failed(error);
+
+        } finally {
+          delete editor.dataset.mediaBusy;
+          button.disabled = false;
+          input.value = "";
+        }
+      }, { signal });
+
+      parent.append(button, input);
+    }
+
+    uploadControl(controls, "Enviar imagem de capa", "cover");
+
+    if (toolbar) {
+      uploadControl(toolbar, "Enviar imagem", "body");
+    }
+
+    const coverLabel = cover.closest("label") || cover;
+
+    coverLabel.after(controls, coverPreview, library);
+
+    cover.addEventListener("input", previewCover, { signal });
+
+    previewCover();
+    void refreshLibrary();
+  }
+
   async function setupWriting() {
     const [categories, tags] = await Promise.all([
       api("/categories"),
@@ -347,7 +795,35 @@ export async function mountCuria(root, signal) {
       openDraft(null);
       editor.elements.title.focus();
     };
-    editor.elements.markdown.addEventListener("input", preview);
+    editor.elements.markdown.addEventListener("input", () => {
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(preview, 250);
+    }, { signal });
+    installMarkdownToolbar();
+    installMediaControls();
+    const workspace = editor.querySelector(
+      ".curia-writing-workspace"
+    );
+
+    if (workspace) {
+      const viewButtons = workspace.querySelectorAll(
+        "[data-curia-view]"
+      );
+
+      for (const button of viewButtons) {
+        button.addEventListener("click", () => {
+          workspace.dataset.view = button.dataset.curiaView;
+
+          for (const item of viewButtons) {
+            item.setAttribute(
+              "aria-pressed",
+              String(item === button)
+            );
+          }
+        }, { signal });
+      }
+    }
+
     byId("curia-import").onchange = async (event) => {
       try {
         const file = event.target.files[0];
@@ -386,6 +862,12 @@ export async function mountCuria(root, signal) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
     formAction(editor, async (values, submitter) => {
+      if (editor.dataset.mediaBusy) {
+        throw new Error(
+          "Aguarde a conclusao do upload antes de salvar."
+        );
+      }
+
       values.tags = values.tags
         .split(",")
         .map((t) => t.trim())

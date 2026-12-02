@@ -1,0 +1,32 @@
+x-internal: &internal
+  SERVER_ADDRESS: 0.0.0.0
+  IMPERIO_INTERNAL_KEY: ${IMPERIO_INTERNAL_KEY:?Defina uma chave interna para os quatro serviços}
+  CADASTRO_URL: http://cadastro:8081
+  EDITORIAL_URL: http://editorial:8080
+  NOTIFICACAO_URL: http://notificacoes:8083
+services:
+  cadastro:
+    build: {context: ., target: service, args: {PROJECT: cadastro-back-end}}
+    environment: *internal
+    volumes: [cadastro:/srv/data]
+  editorial:
+    build: {context: ., target: service, args: {PROJECT: imperio-back-end}}
+    environment: *internal
+    volumes: [editorial:/srv/data]
+  compartilhamento:
+    build: {context: ., target: service, args: {PROJECT: Compartilhamento-back-end}}
+    environment: *internal
+    volumes: [scar:/srv/data]
+  notificacoes:
+    build: {context: ., target: service, args: {PROJECT: notificacao-back-end}}
+    environment: *internal
+    volumes: [notificacoes:/srv/data]
+  portal:
+    build: {context: ., target: portal}
+    depends_on: [cadastro, editorial, compartilhamento, notificacoes]
+    ports: ["127.0.0.1:5173:80"]
+volumes:
+  cadastro: {}
+  editorial: {}
+  scar: {}
+  notificacoes: {}

@@ -10,6 +10,8 @@ import { mountReadingTools } from "./reading.js";
 
 "use strict";
 
+import { mountProfileEditor } from "./author-profile.js";
+
 const POSTS_INDEX_URL = "/content/posts.compiled.json";
 const AUTHORS_URL = "/content/authors.json";
 const DEFAULT_COVER = "/assets/img/hero-imperivm.png";
@@ -905,7 +907,16 @@ function mountAutor(root, signal) {
 
     el.posts.innerHTML = posts
       .map((p) => {
-        const badge = p.type === "video" ? "Vídeo" : "Notícia";
+        const categoryLabels = {
+          noticias: "Notícia",
+          analises: "Análise técnica",
+          debates: "Debate",
+          mercado: "Mercado"
+        };
+
+        const badge = p.type === "video"
+          ? "Vídeo"
+          : categoryLabels[p.category] || "Artigo";
         const img = p.coverImage || DEFAULT_COVER;
         const date = p.publishedAt ? formatDatePtShort(p.publishedAt) : "";
         const meta = `${date ? `${date} • ` : ""}${p.readingMinutes || 4} min`;
@@ -936,7 +947,8 @@ function mountAutor(root, signal) {
     const [authors, posts] = await Promise.all([loadAuthors(signal), loadCompiledPosts(signal)]);
     signal.throwIfAborted();
 
-    const author = authors.find((a) => a && a.slug === slug);
+    const author = authors.find((a) => a && a.id === slug)
+      || authors.find((a) => a && a.slug === slug);
     if (!author) throw new Error(`Autor não encontrado: ${slug}`);
 
     if (el.name) el.name.textContent = author.name || "Autor";
@@ -946,11 +958,101 @@ function mountAutor(root, signal) {
 
     renderAuthorLinks(author.links);
 
+    // Controles privados do titular da identidade editorial.
+    const token = sessionStorage.getItem("imperio.session");
+
+    if (token) {
+      void (async () => {
+        try {
+          const response = await fetch("/api/editorial/me", {
+            headers: {
+              Authorization: "Bearer " + token,
+              Accept: "application/json"
+            },
+            cache: "no-store",
+            signal: AbortSignal.any([
+              signal,
+              AbortSignal.timeout(5000)
+            ])
+          });
+
+          if (!response.ok) return;
+
+          const identity = await response.json();
+
+          if (signal.aborted ||
+              sessionStorage.getItem("imperio.session") !== token) return;
+
+          const ownProfile =
+            identity.authorId === author.id &&
+            ["CENTURIO", "IMPERATOR"].includes(identity.rank);
+
+          const institutionalProfile =
+            identity.rank === "IMPERATOR" &&
+            author.id === "imperivm";
+
+          if (!ownProfile && !institutionalProfile) return;
+
+          const actions = document.createElement("div");
+          actions.className = "author-links author-private-actions";
+          actions.setAttribute("aria-label", "Controles do autor");
+
+          const account = document.createElement("a");
+          account.className = "chip";
+          account.href = "conta.html";
+          account.textContent = "Minha conta";
+
+          const publications = document.createElement("a");
+          publications.className = "chip";
+          publications.href = "curia.html#publicacoes";
+          publications.textContent = "Gerenciar publicações";
+
+          actions.append(account, publications);
+
+          root.querySelector(".author-meta")?.append(actions);
+
+          mountProfileEditor({
+            actions,
+            signal,
+            token,
+            author,
+            onSaved(updated) {
+              Object.assign(author, updated);
+
+              if (el.name) el.name.textContent = author.name;
+              if (el.bio) el.bio.textContent = author.bio;
+
+              if (el.avatar && author.avatar) {
+                el.avatar.src = author.avatar;
+              }
+
+              renderAuthorLinks(author.links);
+
+              document.title =
+                author.name + " — Imperivm Bitcoin";
+            }
+          });
+
+        } catch (error) {
+          if (!signal.aborted) {
+            console.debug("Controles privados indisponíveis.");
+          }
+        }
+      })();
+    }
+
     // posts do autor (pelo authorId)
     const list = posts
       .filter((p) => {
-        const aid = (p.authorId || p.author || "").toString().trim();
-        return aid === author.id || aid === (author.slug || author.id) || aid === (author.name || "");
+        const aid = String(p.authorId || "").trim();
+        if (aid) return aid === author.id;
+
+        const legacyAuthor = String(p.author || "").trim();
+        return Boolean(legacyAuthor) && (
+          legacyAuthor === author.id ||
+          legacyAuthor === author.slug ||
+          legacyAuthor === author.name
+        );
       })
       .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
 

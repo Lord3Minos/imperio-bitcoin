@@ -18,3 +18,20 @@ CREATE TABLE IF NOT EXISTS institutional_audit (
  occurred_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 CREATE TABLE IF NOT EXISTS historical_imports(name VARCHAR(40) PRIMARY KEY);
+
+
+CREATE TABLE IF NOT EXISTS author_avatars (
+    author_id VARCHAR(100) PRIMARY KEY REFERENCES author_profiles(id),
+    content_type VARCHAR(32) NOT NULL,
+    content BINARY LARGE OBJECT NOT NULL
+);
+
+
+ALTER TABLE author_profiles
+ADD CONSTRAINT IF NOT EXISTS author_reserved_names CHECK (
+    (name_key <> 'arthur sandes' OR id = 'arthur')
+    AND
+    (name_key <> 'imperivm bitcoin' OR id = 'imperivm')
+    AND
+    (name_key <> 'imperio bitcoin' OR id = 'imperivm')
+);

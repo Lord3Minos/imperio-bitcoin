@@ -7,46 +7,147 @@ const markdown = new Marked({
     },
   },
 });
+
 const allowed = new Set(
-  "p h1 h2 h3 h4 h5 h6 strong em del blockquote pre code ol ul li hr br a img table thead tbody tr td th".split(
-    " ",
-  ),
+  "p h1 h2 h3 h4 h5 h6 strong em del blockquote pre code ol ul li hr br a img table thead tbody tr td th".split(" ")
 );
 
-function clean(node) {
-  if (node.nodeType === Node.TEXT_NODE)
+const managedMedia =
+  /^\/api\/editorial\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const staticImage =
+  /^\/assets\/img\/(?:[\w-]+\/)*[\w-]+\.(?:png|jpe?g|webp|avif)$/i;
+
+function externalImage(src) {
+  try {
+    const url = new URL(src);
+
+    return (
+      url.protocol === "https:" &&
+      Boolean(url.hostname) &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function privateImage(img, src, signal) {
+  const token = sessionStorage.getItem("imperio.session");
+
+  if (!token) return;
+
+  try {
+    const response = await fetch(src + "/draft", {
+      headers: {
+        Authorization: "Bearer " + token
+      },
+      cache: "no-store",
+      signal
+    });
+
+    if (!response.ok) {
+      throw new Error("Imagem indisponivel.");
+    }
+
+    const blob = await response.blob();
+
+    if (signal?.aborted) return;
+
+    const url = URL.createObjectURL(blob);
+
+    const release = () => {
+      URL.revokeObjectURL(url);
+      signal?.removeEventListener("abort", release);
+    };
+
+    img.addEventListener("load", release, { once: true });
+    img.addEventListener("error", release, { once: true });
+    signal?.addEventListener("abort", release, { once: true });
+
+    img.src = url;
+
+  } catch {
+    if (!signal?.aborted) {
+      img.title = "Nao foi possivel carregar a imagem privada.";
+    }
+  }
+}
+
+export function configureEditorialImage(
+  img, src, options = {}
+) {
+  const managed = managedMedia.test(src);
+
+  if (
+    !managed &&
+    !staticImage.test(src) &&
+    !externalImage(src)
+  ) {
+    return false;
+  }
+
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+
+  if (managed && options.privateMedia) {
+    img.loading = "eager";
+    void privateImage(img, src, options.signal);
+  } else {
+    img.loading = "lazy";
+    img.src = src;
+  }
+
+  return true;
+}
+
+function clean(node, options) {
+  if (node.nodeType === Node.TEXT_NODE) {
     return document.createTextNode(node.textContent);
+  }
+
   const name = node.localName;
+
   const element = allowed.has(name)
     ? document.createElement(name)
     : document.createDocumentFragment();
+
   if (name === "a") {
     const href = node.getAttribute("href") || "";
+
     try {
       const url = new URL(href, location.href);
-      if (["https:", "http:"].includes(url.protocol)) element.href = url.href;
+
+      if (["https:", "http:"].includes(url.protocol)) {
+        element.href = url.href;
+      }
     } catch {
-      /* Conteúdo do link continua legível. */
+      // Preserve the visible link text.
     }
   }
+
   if (name === "img") {
     const src = node.getAttribute("src") || "";
-    if (
-      !/^\/assets\/img\/(?:[\w-]+\/)*[\w-]+\.(?:png|jpe?g|webp|avif)$/i.test(
-        src,
-      )
-    )
-      return document.createTextNode(node.getAttribute("alt") || "");
-    element.src = src;
-    element.alt = node.getAttribute("alt") || "";
-    element.loading = "lazy";
+    const alt = node.getAttribute("alt") || "";
+
+    element.alt = alt;
+
+    if (!configureEditorialImage(element, src, options)) {
+      return document.createTextNode(alt);
+    }
   }
-  for (const child of node.childNodes) element.append(clean(child));
+
+  for (const child of node.childNodes) {
+    element.append(clean(child, options));
+  }
+
   return element;
 }
 
-export function renderMarkdown(source) {
+export function renderMarkdown(source, options = {}) {
   const template = document.createElement("template");
   template.innerHTML = markdown.parse(source);
-  return clean(template.content);
+
+  return clean(template.content, options);
 }

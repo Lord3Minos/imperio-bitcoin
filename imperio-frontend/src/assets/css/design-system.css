@@ -7,6 +7,11 @@
   --color-surface-muted: #E7E1D5;
   --color-surface-deep: #DDD4C4;
   --color-canvas-gradient: linear-gradient(145deg, var(--color-canvas) 18%, var(--color-canvas-edge) 95%);
+  --author-action-gradient: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--color-accent) 14%, white),
+      color-mix(in srgb, var(--color-accent) 38%, white)
+  );
   --color-text: #1D1B22;
   --color-text-muted: #57504A;
   --color-rule: #C7BBA5;
@@ -39,6 +44,7 @@
   --color-surface-muted: #242424;
   --color-surface-deep: var(--color-surface-muted);
   --color-canvas-gradient: none;
+  --author-action-gradient: none;
   --color-text: #EDEDED;
   --color-text-muted: #CFCFCF;
   --color-rule: #41382E;
@@ -331,4 +337,508 @@ input[type="radio"], input[type="range"] { accent-color: var(--color-accent); }
   .section-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
   .section-links a { padding-inline: .5rem; }
   .section-links a[aria-current="page"] { background: var(--color-surface-muted); box-shadow: none; }
+}
+
+
+/* Curia Imperialis — controles privados do perfil autoral */
+.author-private-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border, #8a7d68);
+}
+
+.author-private-actions .chip {
+    text-decoration: none;
+    color: var(--color-accent);
+}
+
+
+/* CURIA — Composição do perfil autoral */
+
+.author-shell .author-card {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: start;
+    gap: 1.75rem;
+}
+
+.author-shell .author-avatar {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px solid var(--color-border, #8a7d68);
+    border-radius: 4px;
+}
+
+.author-shell .author-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.author-shell .author-meta {
+    min-width: 0;
+}
+
+.author-shell .author-kicker {
+    margin: 0 0 .5rem;
+    color: var(--color-accent);
+    font-size: .75rem;
+    letter-spacing: .12em;
+}
+
+.author-shell .author-name {
+    margin: 0 0 .35rem;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    line-height: 1.1;
+}
+
+.author-shell .author-role {
+    margin: 0 0 .85rem;
+    color: var(--color-accent);
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.author-shell .author-bio {
+    margin: 0 0 1rem;
+    max-width: 65ch;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.author-shell .author-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.author-shell .author-private-actions {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+}
+
+.author-shell .author-head {
+    margin-bottom: 2.25rem;
+}
+
+@media (max-width: 600px) {
+    .author-shell .author-card {
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .author-shell .author-name {
+        font-size: 1.8rem;
+    }
+
+    .author-shell .author-bio {
+        font-size: .9rem;
+    }
+}
+
+@media (max-width: 360px) {
+    .author-shell .author-card {
+        grid-template-columns: 1fr;
+    }
+
+    .author-shell .author-avatar {
+        width: 88px;
+    }
+}
+
+/* CURIA IMPERIALIS — Administratio Personae */
+
+.author-edit-form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    border: 1px solid var(--color-border, #8a7d68);
+    border-radius: 4px;
+    max-width: 650px;
+}
+
+.author-edit-form[hidden] {
+    display: none;
+}
+
+.author-edit-form h2 {
+    font-size: 1.45rem;
+    margin: 0 0 .5rem;
+}
+
+.author-edit-field {
+    display: grid;
+    gap: .45rem;
+    min-width: 0;
+}
+
+.author-edit-field > span {
+    font-size: .85rem;
+    font-weight: 500;
+}
+
+.author-edit-field input,
+.author-edit-field textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.author-edit-field textarea {
+    resize: vertical;
+}
+
+.author-edit-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin-top: .5rem;
+}
+
+.author-edit-controls button:first-child {
+    background: var(--color-accent);
+    color: var(--color-canvas);
+}
+
+.author-edit-feedback {
+    margin: 0;
+    font-size: .85rem;
+}
+
+.author-edit-feedback[data-kind="success"] {
+    color: #32956a;
+}
+
+.author-edit-feedback[data-kind="error"] {
+    color: #c74949;
+}
+
+@media (max-width: 600px) {
+    .author-edit-form {
+        padding: .85rem;
+    }
+}
+
+
+/* PERFECTIO — Gradientes autorais */
+
+.author-shell .author-private-actions .chip,
+#institution-tools a[href^="autor.html?"],
+#institution-tools a[href="curia.html#publicacoes"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: .65rem .95rem;
+    border: 1px solid color-mix(
+        in srgb, var(--color-accent) 50%, transparent
+    );
+    border-radius: 4px;
+    background-image: var(--author-action-gradient);
+    color: var(--color-accent);
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color .18s, box-shadow .18s;
+}
+
+.author-shell .author-private-actions .chip:hover,
+#institution-tools a[href^="autor.html?"]:hover,
+#institution-tools a[href="curia.html#publicacoes"]:hover {
+    border-color: var(--color-accent-hover);
+    color: var(--color-accent-hover);
+}
+
+#institution-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    margin-top: 1rem;
+}
+
+/* PERFECTIO - Publicationes e Markdown */
+
+.curia-publication-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0;
+}
+
+.curia-publication-card {
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    padding: 1.25rem;
+    border: 1px solid color-mix(
+        in srgb, var(--color-accent) 25%, transparent
+    );
+    border-radius: 5px;
+    min-width: 0;
+    background: color-mix(
+        in srgb, var(--color-canvas) 96%, var(--color-accent)
+    );
+}
+
+.curia-publication-card h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.curia-publication-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    font-size: .75rem;
+}
+
+.curia-publication-state {
+    padding: .3rem .55rem;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+}
+
+.curia-publication-state[data-state="PUBLISHED"] {
+    color: #32845c;
+}
+
+.curia-publication-state[data-state="DRAFT"] {
+    color: var(--color-accent);
+}
+
+.curia-publication-state[data-state="ARCHIVED"] {
+    opacity: .7;
+}
+
+.curia-publication-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: auto;
+}
+
+.curia-publication-actions a {
+    text-decoration: none;
+}
+
+.curia-markdown-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem;
+    padding: .65rem;
+    margin-top: 1rem;
+    border: 1px solid color-mix(
+        in srgb, var(--color-accent) 35%, transparent
+    );
+    border-radius: 4px;
+}
+
+.curia-markdown-tool {
+    min-width: 36px;
+    min-height: 36px;
+    padding: .45rem .65rem;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--color-accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.curia-markdown-tool:hover {
+    border-color: var(--color-accent);
+    background: var(--author-action-gradient);
+}
+
+#article-form textarea[name="markdown"] {
+    min-height: 420px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .9rem;
+    line-height: 1.7;
+    resize: vertical;
+    tab-size: 4;
+}
+
+
+/* PERFECTIO II - Estacao editorial */
+
+.curia-writing-workspace {
+    min-width: 0;
+    margin: 1rem 0;
+}
+
+.curia-editor-view {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.curia-editor-view button[aria-pressed="true"] {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+    background-image: var(--author-action-gradient);
+    font-weight: 600;
+}
+
+.curia-editor-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.25rem;
+}
+
+.curia-source-pane,
+.curia-preview-pane {
+    min-width: 0;
+}
+
+.curia-source-pane {
+    display: grid;
+    gap: .5rem;
+}
+
+.curia-pane-label {
+    margin: 0 0 .75rem;
+    color: var(--color-accent);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.curia-preview-pane .preview-paper {
+    min-height: 420px;
+    padding: 1.5rem;
+    border: 1px solid color-mix(
+        in srgb, var(--color-accent) 25%, transparent
+    );
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+.curia-preview-pane img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1rem auto;
+    border-radius: 3px;
+}
+
+.curia-preview-pane pre {
+    overflow-x: auto;
+}
+
+.curia-preview-pane table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.curia-writing-workspace[data-view="source"]
+.curia-preview-pane {
+    display: none;
+}
+
+.curia-writing-workspace[data-view="preview"]
+.curia-source-pane {
+    display: none;
+}
+
+.curia-writing-workspace[data-view="source"]
+.curia-editor-columns,
+.curia-writing-workspace[data-view="preview"]
+.curia-editor-columns {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 950px) {
+    .curia-editor-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* PERFECTIO III - Tabularium */
+
+.curia-media-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.curia-media-controls .ui-button {
+    border-style: dashed;
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+    background-image: var(--author-action-gradient);
+}
+
+#curia-cover-preview {
+    padding: .75rem;
+    border: 1px solid color-mix(
+        in srgb, var(--color-accent) 25%, transparent
+    );
+    border-radius: 4px;
+}
+
+#curia-cover-preview[hidden] {
+    display: none;
+}
+
+#curia-cover-preview img {
+    display: block;
+    width: 100%;
+    max-height: 350px;
+    object-fit: contain;
+    border-radius: 3px;
+}
+
+.curia-media-library {
+    display: grid;
+    gap: .75rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid color-mix(
+        in srgb, var(--color-accent) 25%, transparent
+    );
+    border-radius: 4px;
+    background: color-mix(
+        in srgb, var(--color-canvas) 97%, var(--color-accent)
+    );
+}
+
+.curia-media-library h3 {
+    margin: 0;
+    color: var(--color-accent);
+}
+
+.curia-media-library p {
+    margin: 0;
+    font-size: .85rem;
+}
+
+.curia-media-library select {
+    width: 100%;
+    min-width: 0;
+}
+
+.curia-media-library .curia-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.curia-media-library .ui-button,
+.curia-markdown-toolbar .ui-button {
+    background-image: var(--author-action-gradient);
 }

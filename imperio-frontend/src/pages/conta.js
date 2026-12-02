@@ -211,12 +211,28 @@ export function mountAccount(root, signal) {
       (member.areas.length ? " · Áreas: " + member.areas.join(", ") : "") + " · Permissões: " + member.permissions.join(", ");
     const tools = byId("institution-tools");
     const items = [["Edital", "edictum"]];
+
+    if (member.authorId) {
+      items.unshift([
+        "Meu perfil público",
+        "autor.html?slug=" + encodeURIComponent(member.authorId)
+      ]);
+    }
+
+    if (member.rank === "IMPERATOR") {
+      items.unshift([
+        "Perfil institucional",
+        "autor.html?slug=imperivm"
+      ]);
+    }
     if (member.rank === "CIVIS") items.push(["Candidatura e convite", "admissao"]);
     else items.push(["Criar artigo", "officium"], ["Rascunhos e publicações", "publicacoes"]);
     if (member.rank === "IMPERATOR") items.push(["Administração institucional", "administracao"]);
     tools.replaceChildren(...items.map(([label, id]) => {
       const link = document.createElement("a");
-      link.href = "curia.html#" + id;
+      link.href = id.startsWith("autor.html?")
+        ? id
+        : "curia.html#" + id;
       link.textContent = label;
       return link;
     }));
