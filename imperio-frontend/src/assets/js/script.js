@@ -1,4 +1,4 @@
-import { renderMarkdown } from "./editorial-markdown.js";
+import { configureEditorialImage, renderMarkdown } from "./editorial-markdown.js";
 import { mountReadingTools } from "./reading.js";
 
 /* Imperivm Bitcoin — scripts base
@@ -796,6 +796,12 @@ function mountPost(root, signal) {
     const html = !post._missing && post.contentHtml || "<p>O texto desta publicação está indisponível.</p>";
     if (el.content && typeof post.markdown === "string" && !post._missing) el.content.replaceChildren(renderMarkdown(post.markdown));
     else if (el.content) el.content.innerHTML = html;
+    if (el.content && !post._missing && typeof post.markdown === "string" && post.coverImage) {
+      const cover = document.createElement("img");
+      cover.className = "post-editorial-cover";
+      cover.alt = "";
+      if (configureEditorialImage(cover, post.coverImage)) el.content.before(cover);
+    }
 
     prepareArticleContent();
 

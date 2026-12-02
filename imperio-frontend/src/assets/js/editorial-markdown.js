@@ -33,6 +33,23 @@ function externalImage(src) {
   }
 }
 
+export function editorialVideo(src) {
+  try {
+    const url = new URL(src);
+    if (url.protocol !== "https:" || url.port || url.username || url.password) return null;
+    if (["www.youtube.com", "youtube.com", "youtu.be"].includes(url.hostname)) {
+      const id = url.hostname === "youtu.be" ? url.pathname.slice(1) :
+        url.pathname === "/watch" ? url.searchParams.get("v") : null;
+      return /^[\w-]{11}$/.test(id || "") ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+    }
+    if (["vimeo.com", "www.vimeo.com"].includes(url.hostname) && /^\/\d{1,12}$/.test(url.pathname))
+      return `https://player.vimeo.com/video${url.pathname}`;
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function privateImage(img, src, signal) {
   const token = sessionStorage.getItem("imperio.session");
 
@@ -47,13 +64,13 @@ async function privateImage(img, src, signal) {
       signal
     });
 
-    if (!response.ok) {
+    if (!response.ok || !["image/png", "image/jpeg"].includes(response.headers.get("Content-Type"))) {
       throw new Error("Imagem indisponivel.");
     }
 
     const blob = await response.blob();
 
-    if (signal?.aborted) return;
+    if (signal?.aborted || sessionStorage.getItem("imperio.session") !== token) return;
 
     const url = URL.createObjectURL(blob);
 
@@ -115,6 +132,18 @@ function clean(node, options) {
 
   if (name === "a") {
     const href = node.getAttribute("href") || "";
+    const video = node.getAttribute("title") === "video" && editorialVideo(href);
+    if (video) {
+      const frame = document.createElement("iframe");
+      frame.className = "editorial-video";
+      frame.src = video;
+      frame.title = node.textContent || "Vídeo editorial";
+      frame.loading = "lazy";
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation");
+      frame.allowFullscreen = true;
+      return frame;
+    }
 
     try {
       const url = new URL(href, location.href);

@@ -842,3 +842,125 @@ input[type="radio"], input[type="range"] { accent-color: var(--color-accent); }
 .curia-markdown-toolbar .ui-button {
     background-image: var(--author-action-gradient);
 }
+
+.editorial-video,
+.post-editorial-cover {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-block: 1rem;
+  border: 0;
+}
+
+.editorial-video {
+  aspect-ratio: 16 / 9;
+}
+
+.post-editorial-cover {
+  max-height: 28rem;
+  object-fit: contain;
+}
+
+.curia-station {
+  display: grid;
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+.curia-rooms {
+  display: grid;
+  gap: .25rem;
+  padding: .5rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-radius: .6rem;
+}
+
+.curia-rooms a {
+  display: block;
+  padding: .65rem .75rem;
+  border-inline-start: 3px solid transparent;
+  border-radius: .3rem;
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.curia-rooms a[aria-current="page"] {
+  border-inline-start-color: var(--color-accent);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-canvas) 91%, var(--color-accent));
+  font-weight: 650;
+}
+
+.curia-rooms a span {
+  display: block;
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.curia-room-content {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.curia-room-content [hidden],
+.curia-rooms [hidden],
+.curia-overview [hidden] {
+  display: none;
+}
+
+.curia-indicators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .75rem;
+  margin-block: 1rem 1.5rem;
+}
+
+.curia-indicators div {
+  min-width: 0;
+  padding: .85rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  border-radius: .6rem;
+}
+
+.curia-indicators dd {
+  margin: .25rem 0 0;
+  font-size: 1.65rem;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.curia-editor-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--color-accent);
+  font-size: .85rem;
+}
+
+.curia-editor-status p { margin: 0; }
+
+.curia-media-inspector {
+  margin: .75rem 0 0;
+  display: grid;
+  gap: .75rem;
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.curia-media-inspector img {
+  max-width: 100%;
+  width: 24rem;
+  height: 13rem;
+  object-fit: contain;
+  border-radius: .4rem;
+  background: color-mix(in srgb, var(--color-canvas) 93%, var(--color-accent));
+}
+
+@media (max-width: 760px) {
+  .curia-station { grid-template-columns: minmax(0, 1fr); }
+  .curia-rooms { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+}

@@ -1,7 +1,8 @@
 import { editorialClient } from "./curia-api.js";
 import {
   renderMarkdown,
-  configureEditorialImage
+  configureEditorialImage,
+  editorialVideo,
 } from "../assets/js/editorial-markdown.js";
 
 const states = {
@@ -35,6 +36,32 @@ export async function mountCuria(root, signal) {
     editor = byId("article-form"),
     edict = byId("notice-form");
   let member, notices, areas, current;
+  const rooms = [...root.querySelectorAll("[data-curia-room]")];
+  const roomLinks = [...root.querySelectorAll(".curia-rooms a")];
+  function allowedRoom(room) {
+    if (room === "admissao") return member?.rank === "CIVIS";
+    if (room === "administracao") return member?.rank === "IMPERATOR";
+    if (["officium", "publicacoes", "tabularium"].includes(room)) return member && member.rank !== "CIVIS";
+    return ["atrium", "edictum"].includes(room);
+  }
+  function showRoom(focus = false) {
+    const requested = location.hash.slice(1) || "atrium";
+    const active = allowedRoom(requested) ? requested === "admissao" ? "edictum" : requested : "atrium";
+    for (const room of rooms) room.hidden = room.dataset.curiaRoom !== active || !allowedRoom(room.id);
+    for (const link of roomLinks) {
+      const room = link.hash.slice(1);
+      link.hidden = !allowedRoom(room);
+      if (active === room) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    if (focus) (byId(requested)?.hidden === false ? byId(requested) : byId(active))?.focus({preventScroll:true});
+  }
+  function goRoom(room) {
+    roomLinks.find(link => link.hash === "#" + room)?.click();
+  }
+  root.addEventListener("imperivm:fragment", () => showRoom(true), {signal});
+  window.addEventListener("hashchange", () => showRoom(true), {signal});
+  showRoom();
   const message = (text, kind = "") => {
     status.textContent = text;
     status.dataset.kind = kind;
@@ -64,15 +91,16 @@ export async function mountCuria(root, signal) {
       event.preventDefault();
       if (form.dataset.busy) return;
       form.dataset.busy = "true";
-      const buttons = [...form.querySelectorAll("button")];
-      buttons.forEach((b) => (b.disabled = true));
+      form.inert = true;
+      form.setAttribute("aria-busy", "true");
       try {
         await handler(Object.fromEntries(new FormData(form)), event.submitter);
       } catch (error) {
         failed(error);
       } finally {
         delete form.dataset.busy;
-        buttons.forEach((b) => (b.disabled = false));
+        form.inert = false;
+        form.removeAttribute("aria-busy");
       }
     });
   }
@@ -93,6 +121,8 @@ export async function mountCuria(root, signal) {
     notices = await api("/admission/notices");
     const list = byId("notice-list");
     list.replaceChildren();
+    byId("curia-notice-count").textContent = notices.filter(item => item.open).length;
+    if (!notices.length) list.append(element("p", "Nenhum edital cadastrado."));
     for (const notice of notices) {
       const item = element("article"),
         d = notice.description;
@@ -279,6 +309,54 @@ export async function mountCuria(root, signal) {
   let coverController;
   let previewTimer;
   let draftEpoch = 0;
+  let savedForm;
+  let recoveryKey;
+  const recoveryButton = byId("curia-recover");
+
+  function formSnapshot() {
+    return JSON.stringify(Object.fromEntries(new FormData(editor)));
+  }
+  function dirty() {
+    return savedForm != null && savedForm !== formSnapshot();
+  }
+  function editorStatus() {
+    const words = editor.elements.markdown.value.trim().split(/\s+/).filter(Boolean).length;
+    byId("curia-word-count").textContent = `${words} ${words === 1 ? "palavra" : "palavras"} · ${Math.max(1, Math.ceil(words / 200))} min de leitura`;
+    byId("curia-save-state").textContent = dirty() ? "Alterações não salvas" : current?.review ?
+      (current.reviewVersion ? "Revisão privada salva" : "Versão pública · revisão privada") :
+      current ? "Salvo no Editorial" : "Novo rascunho";
+    if (dirty() && recoveryKey) {
+      try {
+        sessionStorage.setItem(recoveryKey, JSON.stringify({
+          id:current?.id, version:current?.version, reviewVersion:current?.reviewVersion,
+          fields:JSON.parse(formSnapshot()), expiresAt:Date.now() + 8 * 60 * 60 * 1000,
+        }));
+      } catch {
+        // A confirmação de saída permanece ativa quando o navegador bloqueia o armazenamento.
+      }
+    }
+  }
+  function clearRecovery() {
+    if (recoveryKey) sessionStorage.removeItem(recoveryKey);
+    recoveryButton.hidden = true;
+  }
+  function confirmReplacement() {
+    if (!dirty()) return true;
+    if (!confirm("Descartar as alterações não salvas deste rascunho?")) return false;
+    clearRecovery();
+    return true;
+  }
+  window.addEventListener("beforeunload", event => {
+    if (!dirty()) return;
+    event.preventDefault();
+    event.returnValue = "";
+  }, {signal});
+  document.addEventListener("click", event => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || !dirty() || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute("download")) return;
+    const to = new URL(link.href);
+    if (to.origin === location.origin && to.pathname !== location.pathname && !confirmReplacement()) event.preventDefault();
+  }, {signal,capture:true});
 
   const preview = () => {
     clearTimeout(previewTimer);
@@ -294,6 +372,7 @@ export async function mountCuria(root, signal) {
         ])
       })
     );
+    editorStatus();
   };
 
   function previewCover() {
@@ -343,6 +422,9 @@ export async function mountCuria(root, signal) {
     draftEpoch++;
     current = post;
     editor.reset();
+    for (const key of ["authorId", "category", "area"]) editor.elements[key].disabled = Boolean(post?.review);
+    byId("curia-save").textContent = post?.review ? "Salvar revisão privada" : "Salvar rascunho";
+    editor.querySelector("button[name=publish]").textContent = post?.review ? "Publicar revisão" : "Publicar";
     for (const key of [
       "title",
       "excerpt",
@@ -355,6 +437,7 @@ export async function mountCuria(root, signal) {
       if (post?.[key] != null) editor.elements[key].value = post[key];
     }
     editor.elements.tags.value = post?.tags?.join(", ") || "";
+    savedForm = formSnapshot();
     preview();
     previewCover();
   }
@@ -364,6 +447,8 @@ export async function mountCuria(root, signal) {
 
     list.replaceChildren();
     list.classList.add("curia-publication-grid");
+    byId("curia-draft-count").textContent = posts.filter(post => post.state === "DRAFT").length;
+    byId("curia-published-count").textContent = posts.filter(post => post.state === "PUBLISHED").length;
 
     const categoryLabels = {
       noticias: "Notícias",
@@ -400,7 +485,9 @@ export async function mountCuria(root, signal) {
 
       if (p.state === "DRAFT") {
         action(controls, "Editar rascunho", async () => {
+          if (!confirmReplacement()) return;
           openDraft(await api("/articles/" + p.id));
+          goRoom("officium");
           editor.elements.title.focus();
         });
       }
@@ -412,6 +499,13 @@ export async function mountCuria(root, signal) {
 
         controls.append(link);
 
+        action(controls, "Revisar publicação", async () => {
+          if (!confirmReplacement()) return;
+          openDraft(await api(`/articles/${p.id}/revision`));
+          goRoom("officium");
+          editor.elements.title.focus();
+        });
+
         action(controls, "Arquivar", async () => {
           if (confirm("Arquivar esta publicação e retirá-la do catálogo?")) {
             await api("/articles/" + p.id + "/archive", "POST");
@@ -421,7 +515,24 @@ export async function mountCuria(root, signal) {
         });
       }
 
-      row.append(metadata, title, controls);
+      if (p.state !== "DRAFT") {
+        const history = element("details");
+        history.append(element("summary", "Histórico de versões"));
+        const list = element("ol");
+        history.append(list);
+        history.addEventListener("toggle", async () => {
+          if (!history.open) return;
+          list.replaceChildren(element("li", "Carregando histórico…"));
+          try {
+            const versions = await api(`/articles/${p.id}/history`);
+            list.replaceChildren(...versions.map(item => element("li", `Versão ${item.version} · ${states[item.state]} · ${item.title}`)));
+          } catch (error) {
+            if (!signal.aborted) list.replaceChildren(element("li", error.message));
+          }
+        }, {signal});
+        row.append(metadata, title, controls, history);
+      } else row.append(metadata, title, controls);
+
       list.append(row);
     }
   }
@@ -466,8 +577,9 @@ export async function mountCuria(root, signal) {
       ["• Lista", "Lista", "- ", "", "Item"],
       ["1. Lista", "Lista numerada", "1. ", "", "Item"],
       ["Link", "Hiperlink", "[", "](https://)", "Descrição"],
-      ["</>", "Código", "`", "`", "codigo"],
-      ["―", "Separador", "\\n---\\n", "", ""]
+      ["</>", "Bloco de código", "\n\n```\n", "\n```\n\n", "código"],
+      ["Tabela", "Inserir tabela", "\n\n", "\n\n", "| Coluna | Coluna |\n| --- | --- |\n| Texto | Texto |"],
+      ["―", "Separador", "\n\n---\n\n", "", ""]
     ];
 
     for (const [label, description, before, after, placeholder] of tools) {
@@ -545,6 +657,20 @@ export async function mountCuria(root, signal) {
 
     toolbar.append(imageButton);
 
+    const videoButton = element("button", "Vídeo");
+    videoButton.type = "button";
+    videoButton.className = "curia-markdown-tool";
+    videoButton.addEventListener("click", () => {
+      const value = window.prompt("Endereço HTTPS do YouTube ou Vimeo:");
+      if (!value) return;
+      if (!editorialVideo(value)) {
+        message("Informe um endereço de vídeo do YouTube ou Vimeo.", "error");
+        return;
+      }
+      insert("\n\n[", `](<${new URL(value).href}> "video")\n\n`, "Vídeo editorial");
+    }, { signal });
+    toolbar.append(videoButton);
+
     const container = field.closest("label") || field;
     container.before(toolbar);
   }
@@ -569,11 +695,12 @@ export async function mountCuria(root, signal) {
 
     const library = element("div");
     library.className = "curia-media-library";
-
-    const title = element("h3", "Tabularium");
-    const hint = element(
-      "p", "Reutilize as imagens do seu acervo editorial."
-    );
+    const libraryStatus = element("p");
+    libraryStatus.setAttribute("role", "status");
+    const mediaPreview = element("figure");
+    mediaPreview.className = "curia-media-inspector";
+    mediaPreview.hidden = true;
+    let selection;
 
     const select = element("select");
     select.setAttribute("aria-label", "Selecionar imagem do acervo");
@@ -582,8 +709,24 @@ export async function mountCuria(root, signal) {
     libraryActions.className = "curia-actions";
 
     const media = new Map();
+    function inspectMedia() {
+      selection?.abort();
+      selection = new AbortController();
+      const item = media.get(select.value);
+      mediaPreview.replaceChildren();
+      mediaPreview.hidden = !item;
+      if (!item) return;
+      const image = element("img");
+      image.alt = item.filename;
+      configureEditorialImage(image,item.url,{privateMedia:true,signal:AbortSignal.any([signal,selection.signal])});
+      const uses = item.uses === 1 ? "1 artigo" : `${item.uses} artigos`;
+      const caption = element("figcaption", `${item.filename} · ${Math.ceil(item.size / 1024)} KiB · ${uses}`);
+      mediaPreview.append(image,caption);
+    }
+    select.addEventListener("change",inspectMedia,{signal});
 
     async function refreshLibrary(selected = "") {
+      libraryStatus.textContent = "Consultando o acervo…";
       try {
         const items = await api("/media/mine");
 
@@ -597,12 +740,19 @@ export async function mountCuria(root, signal) {
           option(select, item.url, item.filename);
         }
 
-        select.value = selected;
+        select.value = media.has(selected) ? selected : items[0]?.url || "";
+        byId("curia-media-count").textContent = items.length;
+        libraryStatus.textContent = items.length ? "" : "Nenhuma imagem enviada.";
 
-      } catch {
+      } catch (error) {
+        if (signal.aborted) return;
+        media.clear();
         select.replaceChildren();
-        option(select, "", "Acervo indisponivel");
+        option(select, "", "Acervo indisponível");
+        byId("curia-media-count").textContent = "—";
+        libraryStatus.textContent = error.message;
       }
+      inspectMedia();
     }
 
     function makeButton(label, handler) {
@@ -625,6 +775,7 @@ export async function mountCuria(root, signal) {
       if (destination === "cover") {
         cover.value = item.url;
         previewCover();
+        editorStatus();
 
       } else {
         const alt = String(item.filename || "Imagem editorial")
@@ -645,16 +796,19 @@ export async function mountCuria(root, signal) {
     libraryActions.append(
       makeButton("Usar como capa", () => {
         useMedia(media.get(select.value), "cover");
+        if (media.has(select.value)) goRoom("officium");
       }),
       makeButton("Inserir no texto", () => {
-        useMedia(media.get(select.value), "body");
+        const item = media.get(select.value);
+        if (item) goRoom("officium");
+        useMedia(item, "body");
       }),
       makeButton("Atualizar acervo", () => {
         void refreshLibrary(select.value);
       })
     );
 
-    library.append(title, hint, select, libraryActions);
+    library.append(libraryStatus, select, libraryActions, mediaPreview);
 
     function uploadControl(parent, label, destination) {
       const input = element("input");
@@ -730,7 +884,9 @@ export async function mountCuria(root, signal) {
             sessionStorage.getItem("imperio.session") !== token
           ) return;
 
-          if (draftEpoch === epoch) {
+          if (destination === "library") {
+            message("Imagem adicionada ao Tabularium.", "success");
+          } else if (draftEpoch === epoch) {
             useMedia(result, destination);
             message("Imagem inserida. Salve o rascunho.", "success");
           } else {
@@ -760,7 +916,14 @@ export async function mountCuria(root, signal) {
 
     const coverLabel = cover.closest("label") || cover;
 
-    coverLabel.after(controls, coverPreview, library);
+    const libraryShortcut = element("a", "Abrir Tabularium");
+    libraryShortcut.className = "ui-button";
+    libraryShortcut.href = "#tabularium";
+    controls.append(libraryShortcut);
+    coverLabel.after(controls, coverPreview);
+    const tabularium = byId("curia-tabularium");
+    uploadControl(tabularium, "Adicionar imagem ao acervo", "library");
+    tabularium.append(library);
 
     cover.addEventListener("input", previewCover, { signal });
 
@@ -790,11 +953,50 @@ export async function mountCuria(root, signal) {
           names.push(tag);
         field.value = names.join(", ");
       });
-    byId("publicacoes").hidden = byId("officium").hidden = false;
+    root.querySelectorAll("[data-writer-metric]").forEach(metric => { metric.hidden = false; });
+    byId("curia-start-writing").hidden = false;
+    savedForm = formSnapshot();
+    recoveryKey = "imperio.editorial.unsaved." + member.id;
+    const stored = sessionStorage.getItem(recoveryKey);
+    if (stored) {
+      let recovery;
+      try { recovery = JSON.parse(stored); } catch { clearRecovery(); }
+      if (recovery?.expiresAt > Date.now()) {
+        recoveryButton.hidden = false;
+        recoveryButton.onclick = async () => {
+          try {
+            if (dirty()) {
+              throw new Error("Salve as alterações abertas antes de restaurar outra versão.");
+            }
+            const revision = recovery.reviewVersion != null;
+            const post = recovery.id ? await api(`/articles/${recovery.id}${revision ? "/revision" : ""}`) : null;
+            if (post && (post.version !== recovery.version || post.reviewVersion !== recovery.reviewVersion)) {
+              throw new Error("A versão no Editorial mudou. A recuperação automática foi interrompida.");
+            }
+            openDraft(post);
+            for (const [name, value] of Object.entries(recovery.fields)) {
+              const field = editor.elements.namedItem(name);
+              if (field && !field.disabled) field.value = value;
+            }
+            recoveryButton.hidden = true;
+            preview();
+            previewCover();
+            message("Alterações recuperadas. Revise o conteúdo e salve.", "success");
+          } catch (error) {
+            failed(error);
+          }
+        };
+      } else clearRecovery();
+    }
+    showRoom();
     byId("new-draft").onclick = () => {
+      if (!confirmReplacement()) return;
       openDraft(null);
+      goRoom("officium");
       editor.elements.title.focus();
     };
+    editor.addEventListener("input", editorStatus, {signal});
+    editor.addEventListener("change", editorStatus, {signal});
     editor.elements.markdown.addEventListener("input", () => {
       clearTimeout(previewTimer);
       previewTimer = setTimeout(preview, 250);
@@ -868,21 +1070,29 @@ export async function mountCuria(root, signal) {
         );
       }
 
+      const submitted = formSnapshot();
       values.tags = values.tags
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean);
+      const review = current?.review;
+      const path = current ? `/articles/${current.id}${review ? "/revision" : ""}` : "/articles";
       if (current) values.version = current.version;
+      if (review) values.reviewVersion = current.reviewVersion;
       current = await api(
-        current ? "/articles/" + current.id : "/articles",
+        path,
         current ? "PUT" : "POST",
         values,
       );
+      savedForm = submitted;
+      clearRecovery();
+      editorStatus();
       if (submitter?.name === "publish") {
-        await api("/articles/" + current.id + "/publish", "POST");
+        const publishPath = `/articles/${current.id}${review ? "/revision" : ""}/publish`;
+        await api(publishPath, "POST", review ? {version:current.version,reviewVersion:current.reviewVersion} : undefined);
         openDraft(null);
-        message("Artigo publicado no portal.", "success");
-      } else message("Rascunho salvo no Editorial.", "success");
+        message(review ? "Revisão publicada no portal." : "Artigo publicado no portal.", "success");
+      } else message(review ? "Revisão salva. A versão pública continua disponível." : "Rascunho salvo no Editorial.", "success");
       await listArticles();
     });
     await listArticles();
@@ -891,11 +1101,15 @@ export async function mountCuria(root, signal) {
     areas = await api("/areas");
     await listNotices();
     message("");
-    if (!sessionStorage.getItem("imperio.session")) return;
+    if (!sessionStorage.getItem("imperio.session")) {
+      byId("curia-identity").textContent = "Editais públicos da secretaria editorial";
+      return;
+    }
     member = await api("/me");
+    byId("curia-identity").textContent = member.publicName + " · " + member.rank;
     byId("guest-link").hidden = true;
+    showRoom();
     if (member.rank === "CIVIS") {
-      byId("admissao").hidden = false;
       byId("candidate-user").textContent = "Usuário · " + member.username;
       offeredAreas();
       formVisibility();
@@ -913,7 +1127,7 @@ export async function mountCuria(root, signal) {
         );
         if (invite) {
           member = await api("/me");
-          byId("admissao").hidden = true;
+          byId("curia-identity").textContent = member.publicName + " · " + member.rank;
           await setupWriting();
         } else await myApplications();
         message(
@@ -924,7 +1138,6 @@ export async function mountCuria(root, signal) {
       await myApplications();
     } else await setupWriting();
     if (member.rank === "IMPERATOR") {
-      byId("administracao").hidden = false;
       for (const field of byId("administracao").querySelectorAll(
         "[data-area-choices]",
       ))

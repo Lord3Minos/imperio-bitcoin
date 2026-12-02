@@ -46,15 +46,38 @@
       <p id="curia-status" role="status" class="account-message">
         Consultando o Editorial…
       </p>
-      <section id="edictum" class="card account-form">
+      <div class="curia-station">
+      <nav class="curia-rooms" aria-label="Ambientes da Curia">
+        <a href="#atrium" aria-current="page">Atrium <span>Visão geral</span></a>
+        <a href="#officium" hidden>Officium <span>Redação</span></a>
+        <a href="#publicacoes" hidden>Publicationes <span>Artigos</span></a>
+        <a href="#tabularium" hidden>Tabularium <span>Acervo de mídia</span></a>
+        <a href="#edictum">Edictum <span>Editais e admissões</span></a>
+        <a href="#administracao" hidden>Administratio <span>Instituição</span></a>
+      </nav>
+      <div class="curia-room-content">
+      <section id="atrium" data-curia-room="atrium" class="curia-overview" tabindex="-1">
+        <header>
+          <h2>Atrium</h2>
+          <p id="curia-identity">Consultando sua credencial editorial…</p>
+        </header>
+        <dl class="curia-indicators">
+          <div><dt>Editais abertos</dt><dd id="curia-notice-count">—</dd></div>
+          <div data-writer-metric hidden><dt>Rascunhos</dt><dd id="curia-draft-count">—</dd></div>
+          <div data-writer-metric hidden><dt>Publicados</dt><dd id="curia-published-count">—</dd></div>
+          <div data-writer-metric hidden><dt>Imagens no acervo</dt><dd id="curia-media-count">—</dd></div>
+        </dl>
+        <div class="curia-actions">
+          <a class="ui-button" href="#edictum">Consultar editais</a>
+          <a id="curia-start-writing" class="ui-button ui-primary" href="#officium" hidden>Abrir redação</a>
+        </div>
+        <p id="guest-link"><a href="conta.html">Entrar em Conta</a> para acompanhar sua candidatura ou acessar a redação.</p>
+      </section>
+      <section id="edictum" data-curia-room="edictum" class="card account-form" tabindex="-1" hidden>
         <h2>Editais de admissão</h2>
         <div id="notice-list"></div>
       </section>
-      <p id="guest-link">
-        <a href="conta.html">Entrar em Conta</a> para acompanhar sua candidatura
-        ou acessar a redação.
-      </p>
-      <section id="admissao" class="card account-form" hidden>
+      <section id="admissao" data-curia-room="edictum" class="card account-form" tabindex="-1" hidden>
         <h2>Admissão à Curia</h2>
         <p id="candidate-user"></p>
         <div id="my-applications"></div>
@@ -169,7 +192,7 @@
           <button class="ui-button ui-primary">Enviar</button>
         </form>
       </section>
-      <section id="administracao" class="card account-form" hidden>
+      <section id="administracao" data-curia-room="administracao" class="card account-form" tabindex="-1" hidden>
         <h2>Administração institucional</h2>
         <details open>
           <summary>Candidaturas</summary>
@@ -262,16 +285,21 @@
           <div id="admin-credentials"></div>
         </details>
       </section>
-      <section id="publicacoes" class="card account-form" hidden>
+      <section id="publicacoes" data-curia-room="publicacoes" class="card account-form" tabindex="-1" hidden>
         <h2>Minhas publicações</h2>
         <div id="article-list"></div>
         <button type="button" id="new-draft" class="ui-button">
           Novo rascunho
         </button>
       </section>
-      <section id="officium" hidden>
+      <section id="officium" data-curia-room="officium" tabindex="-1" hidden>
         <h2>Officium Editoriale</h2>
         <form id="article-form" class="card account-form curia-fields">
+          <div class="curia-editor-status">
+            <p id="curia-save-state" role="status">Novo rascunho</p>
+            <p id="curia-word-count">0 palavras</p>
+          </div>
+          <button type="button" class="ui-button" id="curia-recover" hidden>Recuperar alterações desta sessão</button>
           <label
             >Título<input
               type="text"
@@ -354,6 +382,13 @@
           </div>
         </form>
       </section>
+      <section id="tabularium" data-curia-room="tabularium" class="card account-form" tabindex="-1" hidden>
+        <h2>Tabularium</h2>
+        <p>Selecione uma imagem para reutilizá-la na capa ou no texto em edição.</p>
+        <div id="curia-tabularium"></div>
+      </section>
+      </div>
+      </div>
     </main>
 
     <!-- site-footer -->
