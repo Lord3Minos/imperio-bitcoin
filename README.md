@@ -4,10 +4,10 @@ O portal Vite roda com quatro serviços independentes em Java 17, Spring Boot 4.
 
 | Serviço | Porta | Responsabilidade e dados |
 | --- | --- | --- |
-| [imperio-back-end](imperio-back-end/) | 8080 | Serviço principal. Lê o catálogo JSON gerado dos artigos Markdown do portal. |
-| [cadastro-back-end](cadastro-back-end/) | 8081 | Cadastro, login por frase mnemônica e sessões. Banco próprio com contas e sessões. |
+| [imperio-back-end](imperio-back-end/) | 8080 | Curia, identidade editorial, publicação, versões, exportação, mídia e outbox. Importa o catálogo histórico na primeira inicialização. |
+| [cadastro-back-end](cadastro-back-end/) | 8081 | Cadastro, autenticação por desafio assinado e sessões. Banco próprio com contas, sessões e vínculo fundacional. |
 | [Compartilhamento-back-end](Compartilhamento-back-end/) | 8082 | Links rastreáveis, relação pai/filho, visualizações e fila de saída de eventos. Banco próprio. |
-| [notificacao-back-end](notificacao-back-end/) | 8083 | Caixa de notificações de visualização e marcação de leitura. Banco próprio. |
+| [notificacao-back-end](notificacao-back-end/) | 8083 | Consome eventos editoriais e SCAR. Mantém caixa de notificações e estados de leitura em banco próprio. |
 
 A pasta `imperivm-scar-merged/` contém a versão anterior que empacotava o portal com o Scar. Os documentos numerados e a proposta Word registram o planejamento anterior.
 
@@ -34,15 +34,35 @@ cd notificacao-back-end && ./mvnw spring-boot:run
 
 Abra `http://localhost:5173` e use **Conta**. O proxy Vite encaminha as rotas públicas às quatro portas. Em cada pasta, `./mvnw clean package` gera o JAR executável em `target/`. Execute-o a partir da pasta do serviço para conservar os caminhos relativos do catálogo e do banco.
 
-Os três bancos H2 ficam em `data/` dentro das respectivas pastas de serviço. Reiniciar um processo mantém os registros enquanto esses arquivos forem preservados. As portas e o endereço de escuta são configuráveis via `SERVER_PORT` e `SERVER_ADDRESS`. Para mudar o catálogo, use `IMPERIO_CATALOG` com o caminho de `posts.compiled.json`. Os endereços dos serviços podem ser ajustados com `EDITORIAL_URL`, `CADASTRO_URL`, `COMPARTILHAMENTO_URL` e `NOTIFICACAO_URL`.
+Os quatro bancos H2 ficam em `data/` dentro das respectivas pastas de serviço. Reiniciar um processo mantém os registros enquanto esses arquivos forem preservados. As portas e o endereço de escuta são configuráveis via `SERVER_PORT` e `SERVER_ADDRESS`. Para mudar o catálogo, use `IMPERIO_CATALOG` com o caminho de `posts.compiled.json`. Os endereços dos serviços podem ser ajustados com `EDITORIAL_URL`, `CADASTRO_URL`, `COMPARTILHAMENTO_URL` e `NOTIFICACAO_URL`.
 
-A configuração padrão escuta apenas em loopback e tem uma chave interna de demonstração. Para um ambiente compartilhado, configure a mesma chave privada em `IMPERIO_INTERNAL_KEY` no Cadastro, Compartilhamento e Notificações, encaminhe as rotas públicas por HTTPS e mantenha `/internal/*` na rede privada.
+A configuração padrão escuta apenas em loopback e tem uma chave interna de demonstração. Para um ambiente compartilhado, configure a mesma chave privada em `IMPERIO_INTERNAL_KEY` nos quatro serviços, encaminhe as rotas públicas por HTTPS e mantenha `/internal/*` na rede privada.
 
-Para habilitar a geração de links rastreáveis, configure `IMPERIO_AUTHOR_ACCOUNTS` no serviço de Compartilhamento. Use o `authorId` do catálogo e o UUID `account.id` retornado pelo Cadastro ao criar a conta ou iniciar a sessão. Exemplo de configuração com UUIDs fictícios:
+O SCAR consulta os vínculos de autoria diretamente no Editorial. Abra a [documentação da Curia](docs/CURIA-IMPERIALIS.md) para APIs, permissões, Tabularium, Revisio e exportações. Consulte o [relatório acadêmico](docs/RELATORIO-OPERACAO-V.md) para arquitetura, roteiro e resultados.
+
+### Instalação nova via Docker Compose
+
+Use Docker com o plugin Compose v2. Configure `IMPERIO_INTERNAL_KEY` no ambiente local e escolha a porta do portal. Use um nome de projeto próprio para isolar redes e volumes. As imagens utilizam as versões major de Node e Java e as dependências são resolvidas de `package-lock.json` e dos POMs.
 
 ```bash
-export IMPERIO_AUTHOR_ACCOUNTS='arthur=00000000-0000-0000-0000-000000000001,imperivm=00000000-0000-0000-0000-000000000002'
+read -rs IMPERIO_INTERNAL_KEY; export IMPERIO_INTERNAL_KEY
+export PORTAL_PORT=15173
+export COMPOSE_PROJECT_NAME=imperio-demonstracao
+
+docker compose config --quiet
+docker compose build
+docker compose up -d --wait
 ```
+
+Em instalação nova somente, pare Cadastro e abra o provisionamento no terminal privado. Confirme a solicitação localmente, sem registrar a saída ou compartilhar a frase gerada. Reinicie Cadastro e entre pela interface do portal para que o Editorial estabeleça os vínculos históricos.
+
+```bash
+docker compose stop cadastro
+docker compose run --rm --no-deps cadastro --provision-founder
+docker compose up -d --wait cadastro
+```
+
+O Compose usa quatro volumes nomeados e publica apenas o Nginx em loopback. `docker compose down` mantém os volumes. Preserve-os para testar reinício e cópia de segurança. A configuração Compose está documentada no relatório com o estado de validação.
 
 ## Fluxo para a apresentação
 
