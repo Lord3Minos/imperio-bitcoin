@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.springframework.http.HttpStatus.*;
 
@@ -28,15 +29,18 @@ public class MediaController {
     private final JdbcTemplate db;
     private final SessionAuthority sessions;
     private final Institution institution;
+    private final JsonMapper json;
 
     public MediaController(
         JdbcTemplate db,
         SessionAuthority sessions,
-        Institution institution
+        Institution institution,
+        JsonMapper json
     ) {
         this.db = db;
         this.sessions = sessions;
         this.institution = institution;
+        this.json = json;
     }
 
     private Institution.Member writer(String authorization) {
@@ -62,6 +66,7 @@ public class MediaController {
 
         Image image = decode(file);
 
+        // writer() acquires the credential row lock held until this transaction commits.
         Long used = db.queryForObject(
             """
             SELECT COALESCE(SUM(size_bytes),0)
@@ -119,15 +124,17 @@ public class MediaController {
 
         return db.query(
             """
-            SELECT id,filename,content_type,size_bytes
-            FROM editorial_media
-            WHERE owner_id=?
-            ORDER BY created_at DESC
+            SELECT m.id,m.filename,m.content_type,m.size_bytes,
+                (SELECT COUNT(*) FROM article_media am WHERE am.media_id=m.id) AS uses
+            FROM editorial_media m
+            WHERE m.owner_id=?
+            ORDER BY m.created_at DESC, m.id
             """,
             (rs, row) -> Map.of(
                 "id", rs.getString("id"),
                 "filename", rs.getString("filename"),
                 "type", rs.getString("content_type"),
+                "uses", rs.getInt("uses"),
                 "size", rs.getLong("size_bytes"),
                 "url", EditorialMedia.PREFIX + rs.getString("id")
             ),
@@ -136,32 +143,23 @@ public class MediaController {
     }
 
     @GetMapping("/{id}")
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public ResponseEntity<byte[]> published(
         @PathVariable UUID id
     ) {
-        var images = db.query(
-            """
-            SELECT m.content_type,m.content
-            FROM editorial_media m
-            WHERE m.id=?
-            AND EXISTS (
-                SELECT 1 FROM article_media am
-                JOIN articles a ON a.id=am.article_id
-                WHERE am.media_id=m.id
-                AND a.status='PUBLISHED'
-                AND a.missing=FALSE
-            )
-            """,
-            (rs, row) -> new Image(
-                rs.getString(1), rs.getBytes(2)
-            ),
-            id
-        );
-
-        return response(images.stream().findFirst()
-            .orElseThrow(
-                () -> new ResponseStatusException(NOT_FOUND)
-            ));
+        // Existing installations may have links recorded by the previous raw-text matcher.
+        boolean visible = db.query("""
+            SELECT a.metadata,a.markdown FROM article_media am
+            JOIN articles a ON a.id=am.article_id
+            WHERE am.media_id=? AND a.status='PUBLISHED' AND a.missing=FALSE
+            """, (rs, row) -> EditorialMedia.references(
+                json.readTree(rs.getString(1)).path("coverImage").asString(""), rs.getString(2)).contains(id), id)
+            .contains(true);
+        if (!visible)
+            throw new ResponseStatusException(NOT_FOUND);
+        return response(db.query("SELECT content_type,content FROM editorial_media WHERE id=?",
+            (rs, row) -> new Image(rs.getString(1), rs.getBytes(2)), id).stream().findFirst()
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND)));
     }
 
     @GetMapping("/{id}/draft")

@@ -103,7 +103,7 @@ class CuriaTest {
         assertTrue(articles.publicTags().contains("TagNova"));
         var path = dir.resolve("publications");
         java.nio.file.Files.writeString(path, "bloqueio descartável");
-        var export = new DocumentExport(path, data, articles);
+        var export = new DocumentExport(path.toString(), data, articles);
         assertThrows(java.io.IOException.class, () -> export.reconcile(false));
         assertTrue(data.db.queryForObject("SELECT dirty FROM export_queue", Boolean.class));
         java.nio.file.Files.delete(path);
@@ -161,6 +161,43 @@ class CuriaTest {
                 data.db.queryForObject(
                     "SELECT COUNT(*) FROM editorial_credentials WHERE rank_name='CENTURIO'", Integer.class));
             assertEquals(0, data.db.queryForObject("SELECT remaining FROM editorial_invites", Integer.class));
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+    @Test
+    void concurrentMediaUploadsCannotOverrunQuota() throws Exception {
+        var builder = org.springframework.web.client.RestClient.builder().baseUrl("http://cadastro.test");
+        var remote = org.springframework.test.web.client.MockRestServiceServer.bindTo(builder).build();
+        org.springframework.test.util.ReflectionTestUtils.setField(ctx.getBean(SessionAuthority.class), "cadastro", builder.build());
+        remote.expect(org.springframework.test.web.client.ExpectedCount.times(3), request ->
+            assertEquals("http://cadastro.test/internal/sessao", request.getURI().toString()))
+            .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess(
+                "{\"id\":\"" + founder.id() + "\",\"username\":\"fixture\",\"founder\":true}",
+                org.springframework.http.MediaType.APPLICATION_JSON));
+        var png = Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY1sAAAAASUVORK5CYII=");
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "imagem.png", "image/png", png);
+        var media = ctx.getBean(MediaController.class);
+        var initial = media.upload("Bearer test", file);
+        var quota = 100L * 1024 * 1024;
+        data.db.update("UPDATE editorial_media SET size_bytes=? WHERE id=?", quota - (int) initial.get("size"), initial.get("id"));
+        var barrier = new CyclicBarrier(2);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Integer> upload = () -> {
+                barrier.await(5, TimeUnit.SECONDS);
+                try {
+                    media.upload("Bearer test", file);
+                    return 200;
+                } catch (ResponseStatusException ex) {
+                    return ex.getStatusCode().value();
+                }
+            };
+            var first = pool.submit(upload);
+            var second = pool.submit(upload);
+            assertEquals(Set.of(200, 409), Set.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)));
+            assertEquals(quota, data.db.queryForObject("SELECT SUM(size_bytes) FROM editorial_media", Long.class));
+            remote.verify();
         } finally {
             pool.shutdownNow();
         }

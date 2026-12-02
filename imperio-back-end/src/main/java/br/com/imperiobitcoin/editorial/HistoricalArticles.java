@@ -17,10 +17,10 @@ class HistoricalArticles implements ApplicationRunner {
     private final EditorialData data;
     private final Publications publications;
     private final Path catalog;
-    HistoricalArticles(EditorialData data, Publications publications, @Value("${imperio.catalog}") Path catalog) {
+    HistoricalArticles(EditorialData data, Publications publications, @Value("${imperio.catalog}") String catalog) {
         this.data = data;
         this.publications = publications;
-        this.catalog = catalog;
+        this.catalog = EditorialPaths.resolve(catalog);
     }
     @Transactional
     public void run(ApplicationArguments args) throws Exception {

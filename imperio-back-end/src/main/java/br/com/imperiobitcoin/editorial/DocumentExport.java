@@ -13,8 +13,8 @@ class DocumentExport {
     private final Path root;
     private final EditorialData data;
     private final Publications publications;
-    DocumentExport(@Value("${imperio.publications}") Path root, EditorialData data, Publications publications) {
-        this.root = root.toAbsolutePath().normalize();
+    DocumentExport(@Value("${imperio.publications}") String root, EditorialData data, Publications publications) {
+        this.root = EditorialPaths.resolve(root);
         this.data = data;
         this.publications = publications;
     }

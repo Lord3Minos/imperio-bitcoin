@@ -16,10 +16,10 @@ class HistoricalProfiles implements ApplicationRunner {
     private final JdbcTemplate db;
     private final JsonMapper json;
     private final Path catalog;
-    HistoricalProfiles(JdbcTemplate db, JsonMapper json, @Value("${imperio.catalog}") Path catalog) {
+    HistoricalProfiles(JdbcTemplate db, JsonMapper json, @Value("${imperio.catalog}") String catalog) {
         this.db = db;
         this.json = json;
-        this.catalog = catalog;
+        this.catalog = EditorialPaths.resolve(catalog);
     }
     @Transactional
     public void run(ApplicationArguments args) throws Exception {

@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestClient;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import org.springframework.test.web.client.RequestMatcher;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
@@ -27,11 +27,15 @@ class EditorialHttpTest {
                 .setControllerAdvice(new ConflictHandler()).build();
             assertEquals(401,mvc.perform(get("/api/editorial/me")).andReturn().getResponse().getStatus());
             var id=UUID.randomUUID();String json="{\"id\":\""+id+"\",\"username\":\"arthur_sandes\",\"founder\":false}";
-            remote.expect(requestTo("http://cadastro.test/internal/sessao")).andExpect(header("Authorization","Bearer test"))
-                .andExpect(header("X-Imperio-Internal","imperio-chave-local")).andRespond(withSuccess(json,MediaType.APPLICATION_JSON));
-            remote.expect(requestTo("http://cadastro.test/internal/sessao")).andRespond(withSuccess(json,MediaType.APPLICATION_JSON));
-            remote.expect(requestTo("http://cadastro.test/internal/sessao")).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
-            remote.expect(requestTo("http://cadastro.test/internal/sessao")).andRespond(withServiceUnavailable());
+            RequestMatcher session = request -> assertEquals(
+                "http://cadastro.test/internal/sessao", request.getURI().toString());
+            remote.expect(session).andExpect(request -> {
+                assertEquals("Bearer test", request.getHeaders().getFirst("Authorization"));
+                assertEquals("imperio-chave-local", request.getHeaders().getFirst("X-Imperio-Internal"));
+            }).andRespond(withSuccess(json,MediaType.APPLICATION_JSON));
+            remote.expect(session).andRespond(withSuccess(json,MediaType.APPLICATION_JSON));
+            remote.expect(session).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+            remote.expect(session).andRespond(withServiceUnavailable());
             var result=mvc.perform(get("/api/editorial/me").header("Authorization","Bearer test")).andReturn().getResponse();
             assertEquals(200,result.getStatus());assertTrue(result.getContentAsString().contains("CIVIS"));
             assertEquals(403,mvc.perform(get("/api/editorial/admin/applications").header("Authorization","Bearer test")).andReturn().getResponse().getStatus());
