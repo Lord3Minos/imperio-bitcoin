@@ -68,3 +68,6 @@ Thumbs.db
 *.tar.gz
 *.tgz
 *.7z
+
+# Exportações operacionais reconstruíveis do banco Editorial
+/imperio-back-end/data/publications/

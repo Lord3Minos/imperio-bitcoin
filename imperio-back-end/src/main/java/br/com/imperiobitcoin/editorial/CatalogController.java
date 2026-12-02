@@ -1,47 +1,20 @@
 package br.com.imperiobitcoin.editorial;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.Map;
 
 @RestController
-@RequestMapping("/api/posts")
-public class CatalogController {
-    private final Path catalog;
-    private final JsonMapper json;
-
-    public CatalogController(@Value("${imperio.catalog}") Path catalog, JsonMapper json) {
-        this.catalog = catalog;
-        this.json = json;
+class CatalogController {
+    private final Publications articles;
+    private final EditorialData data;
+    CatalogController(Publications articles,EditorialData data) { this.articles=articles; this.data=data; }
+    @GetMapping("/api/posts") Object list(@RequestParam(required=false) String category,@RequestParam(required=false) String tag) {
+        return Map.of("posts",articles.publicPosts().stream()
+            .filter(p->category==null || category.equals(p.path("category").asString()))
+            .filter(p->tag==null || p.path("tags").valueStream().anyMatch(t->Institution.key(t.asString()).equals(Institution.key(tag)))).toList());
     }
-
-    @GetMapping
-    public JsonNode list() {
-        try (var input = Files.newInputStream(catalog)) {
-            JsonNode data = json.readTree(input);
-            if (data == null || !data.path("posts").isArray()) {
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catálogo editorial inválido");
-            }
-            return data;
-        } catch (IOException | tools.jackson.core.JacksonException ex) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catálogo editorial indisponível", ex);
-        }
-    }
-
-    @GetMapping("/{slug}")
-    public JsonNode find(@PathVariable String slug) {
-        for (JsonNode post : list().path("posts")) {
-            if (slug.equals(post.path("slug").asString())) {
-                return post;
-            }
-        }
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Postagem não encontrada");
-    }
+    @GetMapping("/api/posts/{slug}") Object find(@PathVariable String slug) {return articles.bySlug(slug);}
+    @GetMapping("/api/editorial/authors") Object authors() {return Map.of("authors",articles.authors());}
+    @GetMapping("/api/editorial/tags") Object tags() {return articles.publicTags();}
+    @GetMapping("/api/editorial/categories") Object categories() {return data.rows("SELECT * FROM categories ORDER BY label");}
 }

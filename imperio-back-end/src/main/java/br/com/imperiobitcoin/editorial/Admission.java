@@ -65,8 +65,8 @@ class Admission {
         form.put("commitment",true);
         if(exam) for(String k:List.of("specialty","sources","opinion","sample")) form.put(k,field(body,k,12000,true));
         // A reserva usa a mesma chave única durante a candidatura e depois da admissão.
-        String author="autor-"+m.id();
-        var existing=data.rows("SELECT name_key,admitted FROM author_profiles WHERE id=?",author);
+        String author="autor-"+UUID.randomUUID();
+        var existing=data.rows("SELECT name_key,admitted FROM author_profiles WHERE account_id=?",m.id());
         if(existing.isEmpty()) data.db.update("INSERT INTO author_profiles(id,name_key,public_name,account_id,biography) VALUES(?,?,?,?,?)",author,key,name,m.id(),form.path("bio").asString());
         else {
             conflict(existing.get(0).path("name_key").asString().equals(key),"Utilize o nome editorial já vinculado à conta");

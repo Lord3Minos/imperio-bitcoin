@@ -21,6 +21,7 @@ class HistoricalProfiles implements ApplicationRunner {
     }
     @Transactional
     public void run(ApplicationArguments args) throws Exception {
+        if(db.queryForObject("SELECT COUNT(*) FROM historical_imports WHERE name=?",Integer.class,"HistoricalProfiles")>0)return;
         for (var profile: json.readTree(Files.readString(catalog.resolveSibling("authors.json"))).path("authors")) {
             String name=profile.path("name").asString(), id=profile.path("id").asString();
             db.update("""
@@ -28,5 +29,6 @@ class HistoricalProfiles implements ApplicationRunner {
                 WHEN NOT MATCHED THEN INSERT(id,name_key,public_name,biography,details) VALUES(v.id,?,?,?,?)
                 """,id,Institution.key(name),name,profile.path("bio").asString(""),json.writeValueAsString(profile));
         }
+        db.update("INSERT INTO historical_imports VALUES(?)","HistoricalProfiles");
     }
 }

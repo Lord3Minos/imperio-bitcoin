@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS categories(id VARCHAR(24) PRIMARY KEY, label VARCHAR(40) NOT NULL);
+MERGE INTO categories KEY(id) VALUES ('noticias','Notícias'),('analises','Análises'),('debates','Debates'),('mercado','Mercado');
+CREATE TABLE IF NOT EXISTS articles (
+ id VARCHAR(64) PRIMARY KEY, slug VARCHAR(160) NOT NULL UNIQUE, author_id VARCHAR(100) NOT NULL REFERENCES author_profiles(id),
+ operator_id UUID REFERENCES editorial_credentials(account_id), category VARCHAR(24) NOT NULL REFERENCES categories(id),
+ area VARCHAR(32) REFERENCES competence_areas(id), status VARCHAR(12) NOT NULL CHECK(status IN('DRAFT','PUBLISHED','ARCHIVED')),
+ created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL, updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+ published_at TIMESTAMP WITH TIME ZONE, version INT NOT NULL DEFAULT 1, missing BOOLEAN NOT NULL DEFAULT FALSE,
+ metadata CLOB NOT NULL, markdown CLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS articles_public ON articles(status,published_at);
+CREATE INDEX IF NOT EXISTS articles_author ON articles(author_id,status);
+CREATE TABLE IF NOT EXISTS article_revisions(
+ article_id VARCHAR(64) REFERENCES articles(id), version INT, operator_id UUID, snapshot CLOB NOT NULL,
+ created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL, PRIMARY KEY(article_id,version)
+);
+CREATE TABLE IF NOT EXISTS tags(id VARCHAR(100) PRIMARY KEY,label VARCHAR(80) NOT NULL);
+CREATE TABLE IF NOT EXISTS article_tags(article_id VARCHAR(64) REFERENCES articles(id),tag VARCHAR(100) REFERENCES tags(id),PRIMARY KEY(article_id,tag));
+CREATE TABLE IF NOT EXISTS export_queue(singleton INT PRIMARY KEY CHECK(singleton=1), dirty BOOLEAN NOT NULL);
+INSERT INTO export_queue SELECT 1,TRUE WHERE NOT EXISTS(SELECT 1 FROM export_queue);
