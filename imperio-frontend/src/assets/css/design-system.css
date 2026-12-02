@@ -10,7 +10,7 @@
   --author-action-gradient: linear-gradient(
       145deg,
       color-mix(in srgb, var(--color-accent) 14%, white),
-      color-mix(in srgb, var(--color-accent) 38%, white)
+      color-mix(in srgb, var(--color-accent) 24%, white)
   );
   --color-text: #1D1B22;
   --color-text-muted: #57504A;
