@@ -2,7 +2,7 @@
  * - nav (shrink + mobile)
  * - reveal on scroll
  * - rádio MVP
- * - notícias (render via /content/posts.compiled.json)
+ * - catálogo do Editorial com acervo local durante indisponibilidade
  * - post (render + share + anterior/próximo)
  * - autor (MVP: autor.html?slug=... + lista posts do autor)
  */
@@ -13,6 +13,8 @@ const POSTS_INDEX_URL = "/content/posts.compiled.json";
 const AUTHORS_URL = "/content/authors.json";
 const RADIO_URL = "/content/radio.json";
 const DEFAULT_COVER = "/assets/img/hero-imperivm.png";
+const SESSION_KEY = "imperio.session";
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /* =========================
  * Utils
@@ -91,6 +93,14 @@ function getQueryParam(name) {
   return (sp.get(name) || "").trim();
 }
 
+function sessionToken() {
+  try {
+    return sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /* =========================
  * Data loaders
  * ========================= */
@@ -113,6 +123,19 @@ async function loadCompiledPosts() {
   return Array.isArray(data.posts) ? data.posts : [];
 }
 
+async function loadPost(slug, catalog) {
+  const response = await fetch(`/api/posts/${encodeURIComponent(slug)}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(2000),
+  }).catch(() => null);
+  if (response?.status === 404) return null;
+  if (response?.ok) {
+    const post = await response.json().catch(() => null);
+    if (post?.slug === slug) return post;
+  }
+  return (await catalog).find(post => post.slug === slug);
+}
+
 async function loadAuthors() {
   try {
     const res = await fetch(AUTHORS_URL, { cache: "no-store" });
@@ -125,6 +148,45 @@ async function loadAuthors() {
     return [];
   }
 }
+
+function renderPostCards(container, posts) {
+  if (!container) return;
+  container.innerHTML = posts.map(post => {
+    const category = { noticias: "Notícia", analises: "Análise", debates: "Debate" }[post.category];
+    const badge = post.type === "video" ? "Vídeo" : category || normalizedCategoryLabel(post.category);
+    const date = formatDatePtShort(post.publishedAt);
+    const meta = [date, `${post.readingMinutes || 4} min`];
+    if (post.profileViews != null) meta.push(`${post.profileViews} visualizações`);
+    return `
+      <article class="card">
+        <a class="card-link" href="post.html?slug=${encodeURIComponent(post.slug)}">
+          <div class="card-media">
+            <img src="${escapeHtml(post.coverImage || DEFAULT_COVER)}" alt="" loading="lazy">
+            <span class="badge">${escapeHtml(badge)}</span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${escapeHtml(post.title)}</h3>
+            <p class="card-excerpt">${escapeHtml(post.excerpt || "")}</p>
+            <div class="card-meta"><span>${escapeHtml(meta.filter(Boolean).join(" • "))}</span></div>
+          </div>
+        </a>
+      </article>`;
+  }).join("");
+}
+
+(function initHomeNews() {
+  const cards = document.querySelector("[data-home-posts]");
+  if (!cards) return;
+  const status = document.querySelector("[data-home-status]");
+  loadCompiledPosts().then(posts => {
+    const latest = posts.filter(post => post.category === "noticias" && !post._missing)
+      .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)).slice(0, 3);
+    status.textContent = latest.length ? "" : "Nenhuma notícia publicada ainda.";
+    renderPostCards(cards, latest);
+  }).catch(() => {
+    status.textContent = "As últimas notícias estão indisponíveis no momento.";
+  });
+})();
 
 function resolveAuthor(post, authors) {
   const id = (post.authorId || "").trim();
@@ -210,21 +272,33 @@ function initTrackedSharing(post, bars) {
   const panel = document.querySelector("[data-tracked-sharing]");
   if (!panel) return;
   panel.hidden = false;
+  if (location.hash === "#compartilhar") panel.scrollIntoView({ block: "start" });
 
   const button = panel.querySelector("[data-create-share]");
+  const account = panel.querySelector("[data-share-account]");
   const message = panel.querySelector("[data-share-message]");
   const input = panel.querySelector("[data-share-url]");
   const parentId = getQueryParam("scar");
-  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-  const validParent = uuid.test(parentId) ? parentId : null;
-  if (validParent && window.crypto?.randomUUID) {
+  const validParent = UUID.test(parentId) ? parentId : null;
+  const returnParams = new URLSearchParams({ noticia: post.slug });
+  if (validParent) returnParams.set("scar", validParent);
+  function showShareAction() {
+    const signedIn = Boolean(sessionToken());
+    button.hidden = !signedIn;
+    account.href = signedIn ? "conta.html" : `conta.html?${returnParams}`;
+    account.textContent = signedIn ? "Meus compartilhamentos" : "Entrar para gerar link rastreável";
+  }
+  showShareAction();
+  window.addEventListener("pageshow", showShareAction);
+  if (window.crypto?.randomUUID) {
     try {
       let visitorId = localStorage.getItem("imperio.visitor");
-      if (!uuid.test(visitorId)) {
+      if (!UUID.test(visitorId)) {
         visitorId = crypto.randomUUID();
         localStorage.setItem("imperio.visitor", visitorId);
       }
-      fetch(`/api/compartilhamentos/${validParent}/views`, {
+      const viewUrl = validParent ? `/api/compartilhamentos/${validParent}/views` : `/api/posts/${encodeURIComponent(post.slug)}/views`;
+      fetch(viewUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: post.slug, visitorId }),
@@ -234,10 +308,22 @@ function initTrackedSharing(post, bars) {
     }
   }
 
+  if (validParent) {
+    fetch(`/api/compartilhamentos/${validParent}`).then(response => response.ok ? response.json() : null)
+      .then(share => {
+        if (share?.slug !== post.slug || !share.ownerId) return;
+        const link = document.createElement("a");
+        link.className = "post-author-link";
+        link.href = `autor.html?${new URLSearchParams({ id: share.ownerId })}`;
+        link.textContent = "Perfil de quem compartilhou";
+        panel.append(link);
+      }).catch(() => {});
+  }
+
   button.addEventListener("click", async () => {
-    const token = sessionStorage.getItem("imperio.session");
+    const token = sessionToken();
     if (!token) {
-      message.textContent = "Entre na sua conta para gerar um link.";
+      showShareAction();
       return;
     }
     button.disabled = true;
@@ -248,11 +334,17 @@ function initTrackedSharing(post, bars) {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ slug: post.slug, parentId: validParent }),
       });
-      if (response.status === 401) throw new Error("Sua sessão expirou. Entre novamente.");
+      if (response.status === 401) {
+        if (sessionStorage.getItem(SESSION_KEY) === token) sessionStorage.removeItem(SESSION_KEY);
+        showShareAction();
+        throw new Error("Sua sessão expirou. Entre novamente para compartilhar.");
+      }
       if (response.status === 404) throw new Error("O link de origem ou a notícia não está disponível.");
       if (!response.ok) {
         const problem = await response.json().catch(() => null);
-        throw new Error(problem?.detail || "Não foi possível gerar o link.");
+        const detail = problem?.detail || "Não foi possível gerar o link rastreável.";
+        const fallback = response.status === 503 ? " Você ainda pode usar os botões de compartilhamento da notícia." : "";
+        throw new Error(detail + fallback);
       }
       const share = await response.json();
       const link = new URL("post.html", location.href);
@@ -481,6 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
   "noticias";
 
   const el = {
+    layout: document.querySelector(".news-layout"),
+    status: document.querySelector("[data-catalog-status]"),
     featured: document.querySelector("[data-featured]"),
     featuredLink: document.querySelector("[data-featured-link]"),
     featuredImg: document.querySelector("[data-featured-img]"),
@@ -504,7 +598,7 @@ document.addEventListener("DOMContentLoaded", () => {
       q: (sp.get("q") || "").trim(),
       tag: (sp.get("tag") || "Todas").trim(),
       sort: (sp.get("sort") || "new").trim(), // new | old | popular
-      page: Math.max(1, parseInt(sp.get("page") || "1", 10)),
+      page: Math.max(1, parseInt(sp.get("page"), 10) || 1),
     };
   }
 
@@ -539,7 +633,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function filterPosts(items, state) {
-    let out = items.filter((p) => p.category === CATEGORY);
+    let out = items.filter((p) => p.category === CATEGORY && !p._missing);
 
     if (state.tag && state.tag !== "Todas") {
       out = out.filter((p) => Array.isArray(p.tags) && p.tags.includes(state.tag));
@@ -595,40 +689,6 @@ document.addEventListener("DOMContentLoaded", () => {
               <span class="latest-time">${escapeHtml(timeAgo(p.publishedAt))}</span>
             </a>
           </li>
-        `.trim();
-      })
-      .join("");
-  }
-
-  function renderCards(list) {
-    if (!el.cardsGrid) return;
-
-    el.cardsGrid.innerHTML = list
-      .map((p) => {
-        const labelByCategory =
-        CATEGORY === "analises" ? "Análise" :
-        CATEGORY === "debates"  ? "Debate"  :
-        "Notícia";
-
-      const badge = p.type === "video" ? "Vídeo" : labelByCategory;
-        const img = p.coverImage || DEFAULT_COVER;
-        const date = p.publishedAt ? formatDatePtShort(p.publishedAt) : "";
-        const meta = `${date ? `${date} • ` : ""}${p.readingMinutes || 4} min`;
-
-        return `
-          <article class="card">
-            <a class="card-link" href="post.html?slug=${encodeURIComponent(p.slug)}">
-              <div class="card-media">
-                <img src="${escapeHtml(img)}" alt="" loading="lazy">
-                <span class="badge">${escapeHtml(badge)}</span>
-              </div>
-              <div class="card-body">
-                <h3 class="card-title">${escapeHtml(p.title)}</h3>
-                <p class="card-excerpt">${escapeHtml(p.excerpt || "")}</p>
-                <div class="card-meta"><span>${escapeHtml(meta)}</span></div>
-              </div>
-            </a>
-          </article>
         `.trim();
       })
       .join("");
@@ -694,6 +754,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const filtered = filterPosts(ALL, state);
     const sorted = sortPosts(filtered, state.sort);
+    el.layout.hidden = sorted.length === 0;
+    el.status.textContent = sorted.length ? "" : "Nenhuma publicação encontrada.";
 
     const featured = sorted[0];
     const latest = sorted.slice(1, 6);
@@ -708,8 +770,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     renderFeatured(featured);
     renderLatest(latest);
-    renderCards(pageItems);
-    renderPagination(totalItems, { ...state, page });
+    renderPostCards(el.cardsGrid, pageItems);
+    if (totalPages > 1) renderPagination(totalItems, { ...state, page });
+    else el.pagination.replaceChildren();
   }
 
   function bindUi() {
@@ -749,7 +812,8 @@ document.addEventListener("DOMContentLoaded", () => {
     mainRender(parseUrlState());
   })().catch((err) => {
     console.error(err);
-    if (el.cardsGrid) el.cardsGrid.innerHTML = `<p style="text-align:center;color:#bbb;">Falha ao carregar posts.</p>`;
+    el.layout.hidden = true;
+    el.status.textContent = "O catálogo está indisponível no momento.";
   });
 })();
 
@@ -788,10 +852,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const slug = getQueryParam("slug");
     if (!slug) throw new Error("Slug ausente. Abra como post.html?slug=...");
 
-    const [posts, authors] = await Promise.all([loadCompiledPosts(), loadAuthors()]);
-
-    const post = posts.find((p) => p.slug === slug);
-    if (!post) throw new Error(`Post não encontrado: ${slug}`);
+    const catalog = loadCompiledPosts().catch(() => []);
+    const [post, authors] = await Promise.all([loadPost(slug, catalog), loadAuthors()]);
+    if (!post || post._missing) throw new Error("Publicação indisponível");
 
     if (el.title) el.title.textContent = post.title || "";
     if (el.excerpt) el.excerpt.textContent = post.excerpt || "";
@@ -810,7 +873,9 @@ document.addEventListener("DOMContentLoaded", () => {
       parts.push(`${mins} min`);
 
       const author = resolveAuthor(post, authors);
-      const authorHtml = author
+      const authorHtml = post.authorAccountId
+        ? `<a class="post-author-link" href="/autor.html?id=${encodeURIComponent(post.authorAccountId)}">${escapeHtml(author?.name || "Ver autor")}</a>`
+        : author
         ? author.slug
           ? `<a class="post-author-link" href="/autor.html?slug=${encodeURIComponent(author.slug)}">${escapeHtml(
               author.name
@@ -843,14 +908,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // Share topo + (fallback cria o de baixo fora do markdown)
     ensureBottomShareBar();
     el.shareBars = Array.from(document.querySelectorAll("[data-share-bar]"));
+    const shareUrl = new URL(location.href);
+    shareUrl.hash = "";
     renderShareBars(el.shareBars, {
       title: post.title || "Imperivm Bitcoin",
-      url: window.location.href,
+      url: shareUrl.href,
     });
     initTrackedSharing(post, el.shareBars);
 
     // Prev/Next
-    const { prev, next } = computePrevNext(posts, slug);
+    const { prev, next } = computePrevNext((await catalog).filter(item => !item._missing), slug);
 
     if (prev && el.prevLink) {
       el.prevLink.classList.remove("is-disabled");
@@ -872,11 +939,11 @@ document.addEventListener("DOMContentLoaded", () => {
   })().catch((err) => {
     console.error(err);
     if (el.title) el.title.textContent = "Post indisponível";
+    document.querySelectorAll(".post-actions").forEach(element => { element.hidden = true; });
     if (el.content) {
       el.content.innerHTML = `
-        <p style="opacity:.85;">Não foi possível carregar este post.</p>
-        <p style="opacity:.7;">Detalhe: <code>${escapeHtml(err?.message || err)}</code></p>
-        <p><a href="/noticias.html">Voltar para Notícias →</a></p>
+        <p>Esta publicação não está disponível no momento.</p>
+        <p><a href="noticias.html">Voltar para Notícias</a></p>
       `.trim();
     }
   });
@@ -909,6 +976,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     count: document.querySelector("[data-author-count]"),
     posts: document.querySelector("[data-author-posts]"),
+    shares: document.querySelector("[data-author-shares]"),
   };
 
   function pickXHandle(links) {
@@ -953,36 +1021,43 @@ document.addEventListener("DOMContentLoaded", () => {
     setLink(el.linkSite, links.site);
   }
 
-  function renderAuthorPosts(posts) {
-    if (!el.posts) return;
-
-    el.posts.innerHTML = posts
-      .map((p) => {
-        const badge = p.type === "video" ? "Vídeo" : "Notícia";
-        const img = p.coverImage || DEFAULT_COVER;
-        const date = p.publishedAt ? formatDatePtShort(p.publishedAt) : "";
-        const meta = `${date ? `${date} • ` : ""}${p.readingMinutes || 4} min`;
-
-        return `
-          <article class="card">
-            <a class="card-link" href="/post.html?slug=${encodeURIComponent(p.slug)}">
-              <div class="card-media">
-                <img src="${escapeHtml(img)}" alt="" loading="lazy">
-                <span class="badge">${escapeHtml(badge)}</span>
-              </div>
-              <div class="card-body">
-                <h3 class="card-title">${escapeHtml(p.title)}</h3>
-                <p class="card-excerpt">${escapeHtml(p.excerpt || "")}</p>
-                <div class="card-meta"><span>${escapeHtml(meta)}</span></div>
-              </div>
-            </a>
-          </article>
-        `.trim();
-      })
-      .join("");
-  }
-
   (async () => {
+    const id = getQueryParam("id");
+    if (id) {
+      const response = await fetch(`/api/perfis/${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(4000) });
+      if (!response.ok) throw new Error("Perfil indisponível");
+      const { profile, posts, shares, totalViews } = await response.json();
+      el.name.textContent = profile.name;
+      el.role.textContent = `@${profile.username}`;
+      el.bio.textContent = profile.bio;
+      if (profile.avatar) el.avatar.src = profile.avatar;
+      renderAuthorLinks();
+      renderPostCards(el.posts, posts.map(({ post, views }) => ({ ...post, profileViews: views })));
+      el.count.textContent = totalViews == null
+        ? `${posts.length} publicações · visualizações indisponíveis`
+        : `${posts.length} publicações · ${totalViews} visualizações`;
+      el.shares.hidden = false;
+      const list = el.shares.querySelector("ul");
+      if (!shares?.length) {
+        const item = document.createElement("li");
+        item.textContent = shares ? "Nenhum compartilhamento." : "Compartilhamentos indisponíveis.";
+        list.append(item);
+      }
+      if (shares?.length) {
+        const catalog = await loadCompiledPosts().catch(() => []);
+        const titles = new Map(catalog.map(post => [post.slug, post.title]));
+        for (const share of shares) {
+          const item = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = `post.html?${new URLSearchParams({ slug: share.slug, scar: share.id })}`;
+          link.textContent = titles.get(share.slug) || share.slug;
+          item.append(link);
+          list.append(item);
+        }
+      }
+      document.title = `${profile.name} — Imperivm Bitcoin`;
+      return;
+    }
     const slug = getQueryParam("slug");
     if (!slug) throw new Error("Autor sem slug. Abra como autor.html?slug=...");
 
@@ -1002,11 +1077,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const list = posts
       .filter((p) => {
         const aid = (p.authorId || p.author || "").toString().trim();
-        return aid === author.id || aid === (author.slug || author.id) || aid === (author.name || "");
+        return !p._missing && (aid === author.id || aid === (author.slug || author.id) || aid === (author.name || ""));
       })
       .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0));
 
-    renderAuthorPosts(list);
+    renderPostCards(el.posts, list);
     if (el.count) {
       const n = list.length;
       el.count.textContent = n === 1 ? "1 publicação" : `${n} publicações`;

@@ -1,10 +1,7 @@
 const { resolve } = require('node:path');
 
 const proxy = {
-  '/api/auth': { target: process.env.CADASTRO_URL || 'http://127.0.0.1:8081' },
-  '/api/compartilhamentos': { target: process.env.COMPARTILHAMENTO_URL || 'http://127.0.0.1:8082' },
-  '/api/notificacoes': { target: process.env.NOTIFICACAO_URL || 'http://127.0.0.1:8083' },
-  '/api/posts': { target: process.env.EDITORIAL_URL || 'http://127.0.0.1:8080' },
+  '/api': { target: process.env.EDITORIAL_URL || 'http://127.0.0.1:8080' },
 };
 
 /**
@@ -34,10 +31,11 @@ module.exports = {
         noticias: resolve(__dirname, 'src/pages/noticias.html'),
         analises: resolve(__dirname, 'src/pages/analises.html'),
         debates: resolve(__dirname, 'src/pages/debates.html'),
-        // ✅ adicionar estes dois:
         post: resolve(__dirname, 'src/pages/post.html'),
         autor: resolve(__dirname, 'src/pages/autor.html'),
         conta: resolve(__dirname, 'src/pages/conta.html'),
+        configuracoes: resolve(__dirname, 'src/pages/configuracoes.html'),
+        notificacoes: resolve(__dirname, 'src/pages/notificacoes.html'),
 
         mercado: resolve(__dirname, 'src/pages/mercado.html'),
         comunidade: resolve(__dirname, 'src/pages/comunidade.html'),

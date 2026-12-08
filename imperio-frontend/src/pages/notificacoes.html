@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notificações — Imperivm Bitcoin</title>
+    <link rel="icon" href="/assets/img/favicon/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/portal.css">
+    <script type="module" src="./editorial.js"></script>
+  </head>
+  <body data-page="notices">
+    <header class="site-nav"></header>
+    <main class="page notices-page">
+      <div class="page-heading"><h1>Notificações</h1></div>
+      <p data-status role="status">Carregando notificações…</p>
+      <div class="notice-layout" data-inbox hidden>
+        <section aria-label="Avisos recebidos">
+          <div class="panel-heading">
+            <h2>Recebidas</h2>
+            <button class="button secondary" type="button" data-refresh>Atualizar</button>
+          </div>
+          <ul class="notice-list" data-notice-list></ul>
+        </section>
+        <section class="panel metrics" aria-label="Visualizações das suas publicações">
+          <h2>Visualizações</h2>
+          <div data-metrics></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
