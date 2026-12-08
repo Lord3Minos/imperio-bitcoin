@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -113,6 +114,11 @@ public class Accounts {
             throw unauthorized();
         }
         return identities.get(0);
+    }
+
+    public List<Identity> identities(UUID id) {
+        return db.query("SELECT id, username FROM accounts WHERE id = COALESCE(?, id) ORDER BY id",
+                (rs, row) -> new Identity(rs.getObject("id", UUID.class), rs.getString("username")), id);
     }
 
     public void logout(String authorization) {

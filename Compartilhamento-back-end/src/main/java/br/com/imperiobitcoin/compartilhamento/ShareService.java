@@ -3,20 +3,26 @@ package br.com.imperiobitcoin.compartilhamento;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class ShareService {
     private final JdbcTemplate db;
+    private final NamedParameterJdbcTemplate queries;
 
     public ShareService(JdbcTemplate db) {
         this.db = db;
+        this.queries = new NamedParameterJdbcTemplate(db);
     }
 
     @Transactional
@@ -38,6 +44,27 @@ public class ShareService {
 
     public List<Share> ownedBy(UUID owner) {
         return sharesWithViews(owner, null);
+    }
+
+    List<PostViews> postViews(List<String> slugs) {
+        if (slugs.isEmpty()) return List.of();
+        return queries.query("""
+                SELECT s.post_slug, COUNT(*) AS total_views,
+                       ARRAY_AGG(CAST(v.visitor_id AS VARCHAR)) FILTER (WHERE s.root_slug IS NOT NULL) AS root_visitors
+                FROM shares s JOIN share_views v ON v.share_id = s.id
+                WHERE s.post_slug IN (:slugs)
+                GROUP BY s.post_slug
+                """, Map.of("slugs", slugs), (rs, row) -> {
+            Set<UUID> rootVisitors = new HashSet<>();
+            var visitors = rs.getArray("root_visitors");
+            if (visitors != null) {
+                for (Object visitor : (Object[]) visitors.getArray()) {
+                    rootVisitors.add(UUID.fromString(visitor.toString()));
+                }
+                visitors.free();
+            }
+            return new PostViews(rs.getString("post_slug"), rs.getLong("total_views"), rootVisitors);
+        });
     }
 
     private List<Share> sharesWithViews(UUID owner, UUID shareId) {
@@ -138,6 +165,7 @@ public class ShareService {
     }
 
     private record ShareOwner(String slug, UUID owner) {}
+    record PostViews(String slug, long totalViews, Set<UUID> rootVisitors) {}
     public record Share(UUID id, String slug, UUID parentId, long views, long totalViews) {}
     public record ViewEvent(UUID id, UUID recipientId, UUID shareId, String slug, OffsetDateTime occurredAt) {}
 }

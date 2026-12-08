@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.MessageDigest;
+import java.util.List;
+import java.util.UUID;
 
 @RestController
 public class AccountsController {
@@ -15,6 +17,7 @@ public class AccountsController {
     private final byte[] keyHash;
 
     public AccountsController(Accounts accounts, @Value("${imperio.internal-key}") String key) {
+        if (key.isBlank()) throw new IllegalArgumentException("Configure IMPERIO_INTERNAL_KEY");
         this.accounts = accounts;
         this.keyHash = Credenciais.sha256(key);
     }
@@ -51,10 +54,22 @@ public class AccountsController {
     @GetMapping("/internal/sessao")
     public Accounts.Identity identify(@RequestHeader(value = "Authorization", required = false) String authorization,
                                       @RequestHeader(value = "X-Imperio-Internal", defaultValue = "") String key) {
+        requireInternalKey(key);
+        return accounts.identify(authorization);
+    }
+
+    @GetMapping("/internal/contas")
+    public ResponseEntity<List<Accounts.Identity>> identities(
+            @RequestHeader(value = "X-Imperio-Internal", defaultValue = "") String key,
+            @RequestParam(required = false) UUID id) {
+        requireInternalKey(key);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(accounts.identities(id));
+    }
+
+    private void requireInternalKey(String key) {
         if (!MessageDigest.isEqual(keyHash, Credenciais.sha256(key))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        return accounts.identify(authorization);
     }
 
     record Challenge(String username) {}
