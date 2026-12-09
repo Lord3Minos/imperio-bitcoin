@@ -1,47 +1,75 @@
 package br.com.imperiobitcoin.editorial;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/posts")
-public class CatalogController {
-    private final Path catalog;
-    private final JsonMapper json;
+class CatalogController {
+    private final EditorialCatalog catalog;
+    private final EditorialAccounts accounts;
+    private final EditorialTraffic traffic;
 
-    public CatalogController(@Value("${imperio.catalog}") Path catalog, JsonMapper json) {
+    CatalogController(EditorialCatalog catalog, EditorialAccounts accounts, EditorialTraffic traffic) {
         this.catalog = catalog;
-        this.json = json;
+        this.accounts = accounts;
+        this.traffic = traffic;
     }
 
-    @GetMapping
-    public JsonNode list() {
-        try (var input = Files.newInputStream(catalog)) {
-            JsonNode data = json.readTree(input);
-            if (data == null || !data.path("posts").isArray()) {
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catálogo editorial inválido");
-            }
-            return data;
-        } catch (IOException | tools.jackson.core.JacksonException ex) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Catálogo editorial indisponível", ex);
+    @GetMapping("/api/posts")
+    JsonNode list() {
+        return catalog.list();
+    }
+
+    @GetMapping("/api/posts/{slug}")
+    JsonNode find(@PathVariable String slug) {
+        return catalog.find(slug);
+    }
+
+    @PostMapping(value = "/api/posts", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    JsonNode publish(@RequestHeader(value = "Authorization", required = false) String authorization,
+                     @RequestBody EditorialCatalog.Draft draft) {
+        return catalog.publish(accounts.authenticate(authorization), draft, List.of());
+    }
+
+    @PostMapping(value = "/api/posts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    JsonNode publishWithPhotos(@RequestHeader(value = "Authorization", required = false) String authorization,
+                               @RequestParam String title, @RequestParam(required = false) String body,
+                               @RequestParam(value = "fotos", required = false) List<MultipartFile> photos) {
+        return catalog.publish(accounts.authenticate(authorization), new EditorialCatalog.Draft(title, null, body),
+                photos == null ? List.of() : photos);
+    }
+
+    @GetMapping("/api/posts/{slug}/fotos/{number}")
+    ResponseEntity<byte[]> image(@PathVariable String slug, @PathVariable int number) {
+        var image = catalog.image(slug, number);
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
+                .contentType(MediaType.parseMediaType(image.contentType())).header("X-Content-Type-Options", "nosniff")
+                .body(image.content());
+    }
+
+    @PostMapping("/api/posts/{slug}/views")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void view(@PathVariable String slug, @RequestBody Visit visit) {
+        if (visit.visitorId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Identificador de visitante obrigatório");
+        }
+        var post = catalog.find(slug);
+        if ("noticias".equals(post.path("category").asString()) && !post.path("_missing").asBoolean(false)) {
+            traffic.direct(post, visit.visitorId());
         }
     }
 
-    @GetMapping("/{slug}")
-    public JsonNode find(@PathVariable String slug) {
-        for (JsonNode post : list().path("posts")) {
-            if (slug.equals(post.path("slug").asString())) {
-                return post;
-            }
-        }
-        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Postagem não encontrada");
-    }
+    record Visit(UUID visitorId) {}
 }

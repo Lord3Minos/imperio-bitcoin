@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editar perfil — Imperivm Bitcoin</title>
+    <link rel="icon" href="/assets/img/favicon/favicon.ico">
+    <link rel="stylesheet" href="../assets/css/portal.css">
+    <script type="module" src="./editorial.js"></script>
+  </head>
+  <body data-page="settings">
+    <header class="site-nav"></header>
+    <main class="page settings-page">
+      <a class="back-link" href="autor.html?meu=1">← Meu perfil</a>
+      <div class="page-heading"><h1>Editar perfil</h1></div>
+      <p data-status role="status">Carregando perfil…</p>
+      <div class="settings-forms" data-settings-forms hidden>
+        <form class="panel" data-profile-form method="post">
+          <h2>Dados do perfil</h2>
+          <label for="profile-name">Nome</label>
+          <input id="profile-name" name="name" maxlength="80" required>
+          <label for="profile-bio">Bio</label>
+          <textarea id="profile-bio" name="bio" maxlength="500" rows="4"></textarea>
+          <button type="submit" class="button primary">Salvar perfil</button>
+        </form>
+        <form class="panel" data-photo-form method="post" enctype="multipart/form-data">
+          <h2>Foto de perfil</h2>
+          <div data-avatar></div>
+          <label for="profile-photo">Escolher foto PNG ou JPEG</label>
+          <input id="profile-photo" name="foto" type="file" accept="image/png,image/jpeg" required>
+          <p class="muted">Até 2 MB e 1.200 × 1.200 pixels.</p>
+          <button type="submit" class="button primary">Salvar foto</button>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>
